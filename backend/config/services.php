@@ -43,6 +43,8 @@ return [
         'instance'     => env('EVOLUTION_INSTANCE', 'camiseta-design'),
         'admin_number' => env('WHATSAPP_ADMIN_NUMBER'),
         'webhook_secret' => env('WHATSAPP_WEBHOOK_SECRET'),
+        // Número que recebe o alerta de WhatsApp desconectado (padrão: o 1º de WHATSAPP_ADMIN_NUMBER)
+        'alerta_numero'  => env('WHATSAPP_ALERTA_NUMERO'),
     ],
 
     'openrouter' => [

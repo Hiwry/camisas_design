@@ -15,6 +15,25 @@ class WhatsAppController extends Controller
         private WhatsAppAIService $ai,
     ) {}
 
+    /**
+     * GET /api/whatsapp/alertas[?agora=1]
+     * Estado da conexão do bot e da prospecção (vem do monitor; agora=1 refaz a checagem na hora).
+     */
+    public function alertas(Request $request): JsonResponse
+    {
+        $monitor = app(\App\Services\WhatsAppMonitor::class);
+        $estado = $request->boolean('agora') ? $monitor->verificar(false) : \App\Services\WhatsAppMonitor::estado();
+
+        return response()->json(array_values(array_map(fn ($chave, $e) => [
+            'chave'      => $chave,
+            'rotulo'     => $e['rotulo'] ?? $chave,
+            'state'      => $e['state'] ?? 'close',
+            'desde'      => $e['desde'] ?? null,
+            'checado_em' => $e['checado_em'] ?? null,
+            'onde'       => $e['onde'] ?? '/whatsapp',
+        ], array_keys($estado), $estado)));
+    }
+
     /** GET /api/whatsapp/status */
     public function status(): JsonResponse
     {

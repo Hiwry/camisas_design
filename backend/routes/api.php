@@ -201,6 +201,7 @@ Route::middleware(['auth:sanctum', 'ativo'])->group(function () {
         Route::delete('/admin/portfolio-categorias/{categoria}', [PortfolioController::class, 'destroyCategoria']);
 
         // WhatsApp (Evolution API — exclusivo Admin)
+        Route::get('/whatsapp/alertas',                [WhatsAppController::class, 'alertas']);
         Route::get('/whatsapp/status',                 [WhatsAppController::class, 'status']);
         Route::get('/whatsapp/qrcode',                 [WhatsAppController::class, 'qrcode']);
         Route::post('/whatsapp/desconectar',           [WhatsAppController::class, 'desconectar']);

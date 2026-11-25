@@ -21,3 +21,6 @@ Schedule::command('confeccoes:reset-mensal')->monthlyOn(1, '00:00');
 
 // Prospecção: tenta enviar 1 mensagem por minuto (respeita horário, limite e intervalo aleatório)
 Schedule::command('prospeccao:enviar')->everyMinute()->withoutOverlapping();
+
+// Alerta de WhatsApp desconectado (bot e prospecção): confere a cada 5 minutos
+Schedule::command('whatsapp:monitorar')->everyFiveMinutes()->withoutOverlapping();

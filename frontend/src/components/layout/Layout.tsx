@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/store/authStore'
 import { authService, creditoService } from '@/services/api'
 import ModalComprarCreditos from '@/components/ModalComprarCreditos'
+import WhatsAppAlerta from '@/components/layout/WhatsAppAlerta'
 import {
   LayoutDashboard, Columns, ClipboardList, Factory, LogOut, Sparkles, Smartphone, CheckCircle2, Coins, Plus, ShoppingBag, Package, Palette,
   Menu, X, ChevronLeft, ChevronRight, Users2, Scissors, FileText, Wallet, Target,
@@ -343,6 +344,7 @@ export default function Layout({ children }: { children?: React.ReactNode } = {}
 
       {/* Conteúdo principal */}
       <main className="flex-1 flex flex-col min-w-0 overflow-auto" style={{ background: '#0B0B0C' }}>
+        {isAdmin() && <WhatsAppAlerta />}
         {children ?? <Outlet />}
       </main>
 
