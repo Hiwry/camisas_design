@@ -494,6 +494,7 @@ export const portfolioService = {
 export const orcamentoService = {
   listar: () => api.get('/orcamentos').then((r) => r.data),
   dashboard: () => api.get('/orcamentos/dashboard').then((r) => r.data),
+  clientes: (q: string) => api.get('/orcamentos/clientes', { params: { q } }).then((r) => r.data),
   criar: (data: Record<string, unknown>) => api.post('/orcamentos', data).then((r) => r.data),
   atualizar: (id: number, data: Record<string, unknown>) => api.put(`/orcamentos/${id}`, data).then((r) => r.data),
   excluir: (id: number) => api.delete(`/orcamentos/${id}`).then((r) => r.data),

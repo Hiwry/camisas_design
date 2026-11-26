@@ -105,6 +105,7 @@ Route::middleware(['auth:sanctum', 'ativo'])->group(function () {
     // Orçamentos de artes (somente admin)
     Route::middleware('admin')->group(function () {
         Route::get('/orcamentos/dashboard',              [OrcamentoController::class, 'dashboard']);
+        Route::get('/orcamentos/clientes',               [OrcamentoController::class, 'clientes']);
         Route::get('/orcamentos',                        [OrcamentoController::class, 'index']);
         Route::post('/orcamentos',                       [OrcamentoController::class, 'store']);
         Route::put('/orcamentos/{orcamento}',            [OrcamentoController::class, 'update']);

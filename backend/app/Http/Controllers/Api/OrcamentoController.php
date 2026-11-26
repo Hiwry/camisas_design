@@ -9,6 +9,7 @@ use App\Models\Pedido;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class OrcamentoController extends Controller
 {
@@ -19,6 +20,78 @@ class OrcamentoController extends Controller
         $lista = Orcamento::with(['pedidos' => fn ($q) => $q->select(self::PEDIDO_CAMPOS)])
             ->orderByDesc('numero')
             ->get();
+
+        return response()->json($lista);
+    }
+
+    /**
+     * Clientes que já tiveram orçamento ou pedido (para preencher o novo orçamento).
+     * Agrupa pelo WhatsApp (últimos 8 dígitos, ignora DDI/9º dígito) ou, sem telefone, pelo nome.
+     */
+    public function clientes(Request $request): JsonResponse
+    {
+        $busca = trim((string) $request->query('q', ''));
+        $buscaDig = preg_replace('/\D/', '', $busca);
+        $mapa = [];
+
+        $add = function (?string $nome, ?string $whats, $quando, string $tipo) use (&$mapa) {
+            $nome = trim((string) $nome);
+            $whats = trim((string) $whats);
+            $dig = preg_replace('/\D/', '', $whats);
+            if ($nome === '' && $dig === '') {
+                return;
+            }
+            $chave = strlen($dig) >= 8 ? 'w:' . substr($dig, -8) : 'n:' . mb_strtolower($nome);
+            $quando = $quando ? \Carbon\Carbon::parse($quando) : null;
+
+            if (!isset($mapa[$chave])) {
+                $mapa[$chave] = ['nome' => $nome, 'whatsapp' => $whats, 'orcamentos' => 0, 'pedidos' => 0, 'ultimo' => $quando];
+            }
+            $c = &$mapa[$chave];
+            $c[$tipo]++;
+            $maisRecente = $quando && (!$c['ultimo'] || $quando->greaterThan($c['ultimo']));
+            if ($maisRecente) {
+                $c['ultimo'] = $quando;
+                $c['nome'] = $nome !== '' ? $nome : $c['nome'];
+                $c['whatsapp'] = $whats !== '' ? $whats : $c['whatsapp'];
+            } else {
+                $c['nome'] = $c['nome'] !== '' ? $c['nome'] : $nome;
+                $c['whatsapp'] = $c['whatsapp'] !== '' ? $c['whatsapp'] : $whats;
+            }
+            unset($c);
+        };
+
+        foreach (Orcamento::orderByDesc('id')->limit(1000)->get(['cliente_nome', 'cliente_whatsapp', 'created_at']) as $o) {
+            $add($o->cliente_nome, $o->cliente_whatsapp, $o->created_at, 'orcamentos');
+        }
+
+        $cols = array_values(array_filter(
+            ['cliente_nome', 'nome_cliente', 'cliente_whatsapp', 'whatsapp_cliente', 'created_at'],
+            fn ($c) => Schema::hasColumn('pedidos', $c)
+        ));
+        foreach (Pedido::orderByDesc('id')->limit(3000)->get($cols) as $p) {
+            $a = $p->getAttributes();
+            $add($a['cliente_nome'] ?? $a['nome_cliente'] ?? null, $a['cliente_whatsapp'] ?? $a['whatsapp_cliente'] ?? null, $a['created_at'] ?? null, 'pedidos');
+        }
+
+        $lista = collect($mapa)->filter(function ($c) use ($busca, $buscaDig) {
+            if ($busca === '') {
+                return true;
+            }
+            $porNome = $c['nome'] !== '' && mb_stripos($c['nome'], $busca) !== false;
+            $porFone = strlen($buscaDig) >= 3 && str_contains(preg_replace('/\D/', '', $c['whatsapp']), $buscaDig);
+            return $porNome || $porFone;
+        })
+            ->sortByDesc(fn ($c) => $c['ultimo']?->timestamp ?? 0)
+            ->take(15)
+            ->values()
+            ->map(fn ($c) => [
+                'nome'       => $c['nome'],
+                'whatsapp'   => $c['whatsapp'],
+                'orcamentos' => $c['orcamentos'],
+                'pedidos'    => $c['pedidos'],
+                'ultimo'     => $c['ultimo']?->toDateString(),
+            ]);
 
         return response()->json($lista);
     }

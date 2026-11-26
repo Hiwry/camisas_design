@@ -125,4 +125,34 @@ class OrcamentoTest extends TestCase
         $this->deleteJson("/api/orcamentos/{$id}")->assertOk();
         $this->assertNull(Orcamento::find($id));
     }
+
+    public function test_busca_de_clientes_de_orcamentos_e_pedidos(): void
+    {
+        Sanctum::actingAs($this->admin());
+        $conf = $this->confeccao();
+
+        // cliente com orçamento
+        $this->postJson('/api/orcamentos', array_merge($this->payload(), ['cliente_nome' => 'Valquiria Souza', 'cliente_whatsapp' => '(82) 99339-5637']))->assertCreated();
+        // mesmo telefone (sem 9º dígito, com DDI) vindo de um pedido: deve agrupar
+        $p = Pedido::create(['confeccao_id' => $conf->id, 'titulo' => 'Arte X', 'tipo_impressao' => 'sublimacao',
+            'cliente_nome' => 'Valquiria S.', 'cliente_whatsapp' => '5582993395637']);
+        // cliente só de pedido, outro telefone
+        Pedido::create(['confeccao_id' => $conf->id, 'titulo' => 'Arte Y', 'tipo_impressao' => 'sublimacao',
+            'cliente_nome' => 'Joel Auto Elétrica', 'cliente_whatsapp' => '5582988887777']);
+
+        $todos = $this->getJson('/api/orcamentos/clientes')->assertOk()->json();
+        $this->assertCount(2, $todos);                       // Valquiria agrupada em 1
+        $val = collect($todos)->first(fn ($c) => str_contains($c['nome'], 'Valqu'));
+        $this->assertSame(1, $val['orcamentos']);
+        $this->assertSame(1, $val['pedidos']);
+
+        $porNome = $this->getJson('/api/orcamentos/clientes?q=joel')->assertOk()->json();
+        $this->assertCount(1, $porNome);
+        $this->assertSame('Joel Auto Elétrica', $porNome[0]['nome']);
+
+        $porFone = $this->getJson('/api/orcamentos/clientes?q=88887777')->assertOk()->json();
+        $this->assertCount(1, $porFone);
+
+        $this->assertCount(0, $this->getJson('/api/orcamentos/clientes?q=zzzz')->json());
+    }
 }

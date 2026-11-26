@@ -298,9 +298,10 @@ export default function OrcamentosPage() {
                 {orc.id ? `Orçamento Nº ${String(orc.numero).padStart(4, '0')}` : 'Novo orçamento'}
               </h2>
               <div className="grid gap-3 sm:grid-cols-3">
-                <label className="text-xs text-zinc-400 space-y-1">Cliente
-                  <input className={fieldCls} style={FIELD} placeholder="Nome do cliente" value={orc.cliente} onChange={(e) => patch({ cliente: e.target.value })} />
-                </label>
+                <div className="text-xs text-zinc-400 space-y-1">
+                  <span>Cliente</span>
+                  <ClienteBusca value={orc.cliente} onTexto={(t) => patch({ cliente: t })} onEscolher={(c) => patch({ cliente: c.nome, whatsapp: c.whatsapp || orc.whatsapp })} />
+                </div>
                 <label className="text-xs text-zinc-400 space-y-1">WhatsApp (opcional)
                   <input className={fieldCls} style={FIELD} placeholder="(00) 00000-0000" value={orc.whatsapp} onChange={(e) => patch({ whatsapp: e.target.value })} />
                 </label>
@@ -361,6 +362,53 @@ export default function OrcamentosPage() {
       )}
 
       {convertendo && <ModalConverter orc={convertendo} onClose={() => setConvertendo(null)} onFeito={(a) => { setConvertendo(null); refresh(); if (orc.id === a.id) setOrc(fromApi(a)); setAba('lista') }} />}
+    </div>
+  )
+}
+
+interface ClienteSug { nome: string; whatsapp: string; orcamentos: number; pedidos: number; ultimo: string | null }
+
+/** Campo de cliente com busca entre quem já teve orçamento ou pedido; aceita digitar um cliente novo. */
+function ClienteBusca({ value, onTexto, onEscolher }: { value: string; onTexto: (t: string) => void; onEscolher: (c: ClienteSug) => void }) {
+  const [aberto, setAberto] = useState(false)
+  const [q, setQ] = useState('')
+  // espera o usuário parar de digitar antes de buscar
+  useEffect(() => { const t = setTimeout(() => setQ(value.trim()), 250); return () => clearTimeout(t) }, [value])
+
+  const { data = [], isFetching } = useQuery<ClienteSug[]>({
+    queryKey: ['orc-clientes', q],
+    queryFn: () => orcamentoService.clientes(q),
+    enabled: aberto,
+    staleTime: 30_000,
+  })
+  const sugestoes = data.filter((c) => !(c.nome.toLowerCase() === value.trim().toLowerCase() && !!value.trim()))
+
+  return (
+    <div className="relative">
+      <input
+        className={fieldCls} style={FIELD} placeholder="Digite para buscar ou cadastrar novo" autoComplete="off"
+        value={value}
+        onChange={(e) => { onTexto(e.target.value); setAberto(true) }}
+        onFocus={() => setAberto(true)}
+        onBlur={() => setTimeout(() => setAberto(false), 150)}
+      />
+      {aberto && (sugestoes.length > 0 || isFetching) && (
+        <div className="absolute z-30 left-0 right-0 mt-1 rounded-lg border shadow-xl max-h-64 overflow-auto" style={{ background: '#1D1D1F', borderColor: '#303034' }}>
+          {sugestoes.length === 0 && <div className="px-3 py-2 text-xs" style={{ color: '#909098' }}>Buscando…</div>}
+          {sugestoes.map((c, i) => (
+            <button
+              key={`${c.nome}-${c.whatsapp}-${i}`} type="button"
+              onMouseDown={(e) => { e.preventDefault(); onEscolher(c); setAberto(false) }}
+              className="w-full text-left px-3 py-2 hover:bg-white/5 border-b last:border-0" style={{ borderColor: '#303034' }}
+            >
+              <div className="text-sm text-zinc-100 font-medium">{c.nome || 'Sem nome'}</div>
+              <div className="text-[11px]" style={{ color: '#909098' }}>
+                {c.whatsapp || 'sem WhatsApp'} · {c.orcamentos} orçamento(s) · {c.pedidos} pedido(s)
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
