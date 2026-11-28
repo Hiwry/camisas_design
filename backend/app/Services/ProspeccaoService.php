@@ -144,7 +144,8 @@ class ProspeccaoService
         if ($agora->isSunday() || ($agora->isSaturday() && !($cfg['enviar_sabado'] ?? true))) {
             return false;
         }
-        return $agora->hour >= (int) $cfg['hora_inicio'] && $agora->hour < (int) $cfg['hora_fim'];
+        $fim = $agora->isSaturday() ? (int) ($cfg['hora_fim_sabado'] ?? 14) : (int) $cfg['hora_fim'];
+        return $agora->hour >= (int) $cfg['hora_inicio'] && $agora->hour < $fim;
     }
 
     public function enviadosHoje(): int

@@ -190,6 +190,7 @@ export interface ProspeccaoConfig {
   hora_inicio: number
   hora_fim: number
   enviar_sabado?: boolean
+  hora_fim_sabado?: number
   intervalo_min_seg: number
   intervalo_max_seg: number
   dias_followup_1: number

@@ -22,6 +22,7 @@ return [
         'hora_inicio'        => 9,
         'hora_fim'           => 17,
         'enviar_sabado'      => true,    // domingo nunca envia
+        'hora_fim_sabado'    => 14,      // sábado termina mais cedo (começa na mesma hora da semana)
         'intervalo_min_seg'  => 60,
         'intervalo_max_seg'  => 180,
         'dias_followup_1'    => 3,       // dias após a mensagem inicial
