@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Orcamento;
 use App\Models\Pedido;
 use App\Models\Saida;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Dashboards financeiros separados:
@@ -112,6 +114,84 @@ class FinanceiroController extends Controller
             'saidas_por_categoria' => $porCategoria,
             'recentes_pedidos' => $recentesPedidos,
             'recentes_saidas'  => $saidas->sortByDesc('data')->take(8)->values(),
+        ]);
+    }
+
+    /**
+     * Extrato de um cliente: todos os pedidos dele (normais e de orçamento) e quanto está em aberto.
+     * O cliente é identificado pelo WhatsApp (últimos 8 dígitos) ou, sem telefone, pelo nome.
+     * Em aberto = pedido com valor, não cancelado e ainda não pago.
+     */
+    public function cliente(Request $request): JsonResponse
+    {
+        $request->validate(['nome' => 'nullable|string|max:255', 'whatsapp' => 'nullable|string|max:50']);
+
+        $nome = trim((string) $request->query('nome', ''));
+        $whats = preg_replace('/\D/', '', (string) $request->query('whatsapp', ''));
+        if ($nome === '' && $whats === '') {
+            return response()->json(['message' => 'Informe o nome ou o WhatsApp do cliente.'], 422);
+        }
+        $porFone = strlen($whats) >= 8;
+        $fim = $porFone ? substr($whats, -8) : null;
+        $nomeMin = mb_strtolower($nome);
+
+        $casa = function (?string $n, ?string $w) use ($porFone, $fim, $nomeMin) {
+            if ($porFone) {
+                $d = preg_replace('/\D/', '', (string) $w);
+                return strlen($d) >= 8 && substr($d, -8) === $fim;
+            }
+            return trim((string) $n) !== '' && mb_strtolower(trim((string) $n)) === $nomeMin;
+        };
+
+        $cols = array_values(array_filter(
+            ['id', 'titulo', 'status', 'valor', 'pagamento_status', 'pago_em', 'orcamento_id', 'created_at',
+             'cliente_nome', 'nome_cliente', 'cliente_whatsapp', 'whatsapp_cliente'],
+            fn ($c) => Schema::hasColumn('pedidos', $c)
+        ));
+
+        $achados = Pedido::with('orcamento:id,numero')->orderByDesc('id')->limit(5000)->get($cols)
+            ->filter(function ($p) use ($casa) {
+                $a = $p->getAttributes();
+                return $casa($a['cliente_nome'] ?? $a['nome_cliente'] ?? null, $a['cliente_whatsapp'] ?? $a['whatsapp_cliente'] ?? null);
+            })->values();
+
+        $pedidos = $achados->map(function ($p) {
+            $cancelado = $p->status === 'cancelado';
+            $valor = (float) $p->valor;
+            $pago = $p->pagamento_status === 'pago';
+            return [
+                'id'         => $p->id,
+                'titulo'     => $p->titulo,
+                'status'     => $p->status,
+                'valor'      => $valor,
+                'pago'       => $pago,
+                'pago_em'    => $p->pago_em,
+                'em_aberto'  => !$cancelado && !$pago && $valor > 0,
+                'origem'     => $p->orcamento_id ? 'orcamento' : 'normal',
+                'orcamento_numero' => $p->orcamento?->numero,
+                'created_at' => $p->created_at,
+            ];
+        });
+
+        $validos = $pedidos->where('status', '!=', 'cancelado')->where('valor', '>', 0);
+        $total = round((float) $validos->sum('valor'), 2);
+        $pago = round((float) $validos->where('pago', true)->sum('valor'), 2);
+
+        $orcAbertos = Orcamento::where('status', 'aberto')->get(['id', 'numero', 'cliente_nome', 'cliente_whatsapp', 'total'])
+            ->filter(fn ($o) => $casa($o->cliente_nome, $o->cliente_whatsapp));
+
+        return response()->json([
+            'cliente' => ['nome' => $nome, 'whatsapp' => (string) $request->query('whatsapp', '')],
+            'pedidos' => $pedidos,
+            'resumo'  => [
+                'total'          => $total,
+                'pago'           => $pago,
+                'em_aberto'      => round($total - $pago, 2),
+                'qtd_pedidos'    => $pedidos->count(),
+                'qtd_em_aberto'  => $pedidos->where('em_aberto', true)->count(),
+                'cancelados'     => $pedidos->where('status', 'cancelado')->count(),
+            ],
+            'orcamentos_abertos' => ['qtd' => $orcAbertos->count(), 'valor' => round((float) $orcAbertos->sum('total'), 2)],
         ]);
     }
 }

@@ -123,4 +123,40 @@ class FinanceiroTest extends TestCase
         $this->deleteJson("/api/saidas/{$id}")->assertOk();
         $this->assertNull(Saida::find($id));
     }
+
+    public function test_extrato_do_cliente_soma_o_que_esta_em_aberto(): void
+    {
+        Sanctum::actingAs($this->admin());
+        $c = $this->confeccao();
+
+        $mk = fn (string $t, float $v, string $nome, string $fone, ?int $orc = null, string $st = 'aguardando_briefing') => Pedido::create([
+            'confeccao_id' => $c->id, 'titulo' => $t, 'tipo_impressao' => 'sublimacao', 'valor' => $v, 'status' => $st,
+            'cliente_nome' => $nome, 'cliente_whatsapp' => $fone, 'orcamento_id' => $orc,
+        ]);
+
+        $a = $mk('Arte A', 100, 'Valquiria Souza', '(82) 99339-5637');           // em aberto
+        $b = $mk('Arte B', 50, 'Valquiria S.', '5582993395637', 9992);             // em aberto (vem de orçamento, mesmo telefone)
+        $pg = $mk('Arte C', 70, 'Valquiria', '82993395637');                        // pago
+        $mk('Arte D', 30, 'Valquiria', '82993395637', null, 'cancelado');          // cancelado: fora da conta
+        $mk('Arte E', 999, 'Outro Cliente', '82988887777');                        // de outro cliente
+
+        $this->patchJson("/api/pedidos/{$pg->id}/pagamento", ['pago' => true])->assertOk();
+
+        $r = $this->getJson('/api/financeiro/cliente?' . http_build_query(['nome' => 'Valquiria Souza', 'whatsapp' => '82 99339-5637']))
+            ->assertOk()->json();
+
+        $this->assertSame(4, $r['resumo']['qtd_pedidos']);          // A, B, C e D (todos do mesmo telefone)
+        $this->assertEquals(220, $r['resumo']['total']);            // 100 + 50 + 70 (cancelado fora)
+        $this->assertEquals(70, $r['resumo']['pago']);
+        $this->assertEquals(150, $r['resumo']['em_aberto']);
+        $this->assertSame(2, $r['resumo']['qtd_em_aberto']);
+        $this->assertSame(1, $r['resumo']['cancelados']);
+        $this->assertSame('orcamento', collect($r['pedidos'])->firstWhere('id', $b->id)['origem']);
+
+        // sem telefone: casa pelo nome exato
+        $porNome = $this->getJson('/api/financeiro/cliente?nome=Outro%20Cliente')->assertOk()->json();
+        $this->assertEquals(999, $porNome['resumo']['em_aberto']);
+
+        $this->getJson('/api/financeiro/cliente')->assertStatus(422);
+    }
 }

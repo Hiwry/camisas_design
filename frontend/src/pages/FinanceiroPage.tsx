@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { Wallet, Package, FileText, TrendingDown, Plus, Trash2, Pencil, Loader2, Save, X, ExternalLink, CheckCircle2, Clock } from 'lucide-react'
+import { Wallet, Package, FileText, TrendingDown, Plus, Trash2, Pencil, Loader2, Save, X, ExternalLink, CheckCircle2, Clock, Users, Copy, Download, MessageCircle } from 'lucide-react'
 import { financeiroService, type OrigemFin } from '@/services/api'
-import { brl, fmtData, parseValor } from '@/lib/pdfOrcamento'
+import { brl, fmtData, parseValor, textoCobranca, gerarPdfExtrato } from '@/lib/pdfOrcamento'
+import ClienteBusca, { type ClienteSug } from '@/components/ClienteBusca'
 
 // Paleta do sistema: fundo #0B0B0C · card #151516 · superfície #1D1D1F · borda #303034 · primária #E7B32C
 const CARD = { background: '#151516', borderColor: '#303034' }
@@ -20,7 +21,7 @@ const ORIGEM_LABEL: Record<OrigemFin, string> = { pedidos: 'Pedidos normais', or
 const ORIGEM_COR: Record<OrigemFin, string> = { pedidos: '#60a5fa', orcamentos: '#E7B32C' }
 const VERDE = '#45DB92', VERMELHO = '#f87171', AMARELO = '#E7B32C', LARANJA = '#fb923c'
 
-type Aba = 'pedidos' | 'orcamentos' | 'saidas'
+type Aba = 'pedidos' | 'orcamentos' | 'saidas' | 'clientes'
 interface Saida { id: number; descricao: string; categoria: string | null; valor: number; data: string; origem: OrigemFin; observacoes: string | null }
 
 const hoje = () => {
@@ -33,7 +34,7 @@ const msgErro = (e: any, padrao: string) => e?.response?.data?.message || Object
 export default function FinanceiroPage() {
   const [sp] = useSearchParams()
   const abaIni = sp.get('aba')
-  const [aba, setAba] = useState<Aba>(abaIni === 'orcamentos' || abaIni === 'saidas' ? abaIni : 'pedidos')
+  const [aba, setAba] = useState<Aba>(abaIni === 'orcamentos' || abaIni === 'saidas' || abaIni === 'clientes' ? abaIni : 'pedidos')
   const [origemNova, setOrigemNova] = useState<OrigemFin>(sp.get('origem') === 'orcamentos' ? 'orcamentos' : 'pedidos')
 
   const Tab = ({ id, icon: Icon, children, cor }: { id: Aba; icon: any; children: React.ReactNode; cor?: string }) => (
@@ -59,12 +60,14 @@ export default function FinanceiroPage() {
         <Tab id="pedidos" icon={Package} cor={ORIGEM_COR.pedidos}>Dashboard · Pedidos normais</Tab>
         <Tab id="orcamentos" icon={FileText} cor={ORIGEM_COR.orcamentos}>Dashboard · Orçamentos</Tab>
         <Tab id="saidas" icon={TrendingDown} cor={VERMELHO}>Saídas</Tab>
+        <Tab id="clientes" icon={Users} cor="#a78bfa">Cobrança por cliente</Tab>
       </div>
 
-      {aba !== 'saidas' && (
+      {aba !== 'saidas' && aba !== 'clientes' && (
         <DashboardFin key={aba} origem={aba} onNovaSaida={() => { setOrigemNova(aba); setAba('saidas') }} />
       )}
       {aba === 'saidas' && <SaidasTab origemInicial={origemNova} />}
+      {aba === 'clientes' && <CobrancaCliente />}
     </div>
   )
 }
@@ -371,6 +374,135 @@ function SaidasTab({ origemInicial }: { origemInicial: OrigemFin }) {
           </>
         )}
       </section>
+    </div>
+  )
+}
+
+/* ───────────────────────── Cobrança por cliente ───────────────────────── */
+const EXTRA_KEY = 'cobrancaObs'
+
+function CobrancaCliente() {
+  const qc = useQueryClient()
+  const [texto, setTexto] = useState('')
+  const [escolhido, setEscolhido] = useState<ClienteSug | null>(null)
+  const [mostrarPagos, setMostrarPagos] = useState(false)
+  const [fora, setFora] = useState<Set<number>>(new Set()) // pedidos desmarcados da cobrança
+  const [extra, setExtra] = useState(() => { try { return localStorage.getItem(EXTRA_KEY) ?? '' } catch { return '' } })
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['fin-cliente', escolhido?.nome, escolhido?.whatsapp],
+    queryFn: () => financeiroService.cliente(escolhido!.nome, escolhido!.whatsapp),
+    enabled: !!escolhido,
+  })
+  const marcar = useMutation({
+    mutationFn: ({ id, pago }: { id: number; pago: boolean }) => financeiroService.marcarPago(id, pago),
+    onSuccess: (_r, v) => {
+      toast.success(v.pago ? 'Marcado como pago' : 'Marcado como a receber')
+      qc.invalidateQueries({ queryKey: ['fin-cliente'] }); qc.invalidateQueries({ queryKey: ['fin-dashboard'] }); qc.invalidateQueries({ queryKey: ['orcamentos'] })
+    },
+    onError: (e) => toast.error(msgErro(e, 'Não consegui alterar o pagamento.')),
+  })
+
+  const pedidos: any[] = data?.pedidos ?? []
+  const abertos = pedidos.filter((p) => p.em_aberto)
+  const selecionados = abertos.filter((p) => !fora.has(p.id))
+  const totalSel = selecionados.reduce((a, p) => a + p.valor, 0)
+  const visiveis = mostrarPagos ? pedidos : abertos
+  const linhas = selecionados.map((p) => ({ titulo: p.titulo, data: p.created_at, valor: p.valor, pago: false, status: p.status }))
+  const nomeCliente = data?.cliente?.nome || escolhido?.nome || ''
+  const mensagem = textoCobranca(nomeCliente, linhas, extra)
+
+  function salvarExtra(v: string) { setExtra(v); try { localStorage.setItem(EXTRA_KEY, v) } catch { /* ignora */ } }
+  function escolher(c: ClienteSug) { setEscolhido(c); setTexto(c.nome); setFora(new Set()) }
+  async function copiar() {
+    try { await navigator.clipboard.writeText(mensagem); toast.success('Mensagem copiada. É só colar no WhatsApp.') } catch { toast.error('Não consegui copiar.') }
+  }
+  function abrirWhats() {
+    const fone = (escolhido?.whatsapp || data?.cliente?.whatsapp || '').replace(/\D/g, '')
+    if (!fone) return toast.error('Este cliente não tem WhatsApp cadastrado.')
+    const num = fone.startsWith('55') ? fone : '55' + fone
+    window.open(`https://wa.me/${num}?text=${encodeURIComponent(mensagem)}`, '_blank', 'noopener')
+  }
+
+  return (
+    <div className="space-y-4 max-w-5xl">
+      <section className="rounded-xl border p-4" style={CARD}>
+        <h2 className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: '#909098' }}>Escolha o cliente</h2>
+        <ClienteBusca value={texto} onTexto={(t) => { setTexto(t); if (escolhido && t !== escolhido.nome) setEscolhido(null) }} onEscolher={escolher} placeholder="Digite o nome ou o telefone do cliente" />
+        <p className="text-[11px] mt-2" style={{ color: '#909098' }}>A lista mostra clientes que já tiveram orçamento ou pedido. O sistema junta todos os pedidos do mesmo WhatsApp.</p>
+      </section>
+
+      {!escolhido && <p className="text-sm" style={{ color: '#909098' }}>Escolha um cliente para ver quanto ele tem em aberto.</p>}
+      {escolhido && isLoading && <div className="text-sm" style={{ color: '#909098' }}><Loader2 className="w-4 h-4 animate-spin inline mr-1" /> Carregando…</div>}
+      {escolhido && isError && <div className="text-sm text-red-400">Não consegui carregar os pedidos deste cliente.</div>}
+
+      {data && (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <Kpi label="Em aberto" big={brl(data.resumo.em_aberto)} cor="#fb923c" sub={`${data.resumo.qtd_em_aberto} pedido(s) não pago(s)`} />
+            <Kpi label="Já pago" big={brl(data.resumo.pago)} cor={VERDE} />
+            <Kpi label="Total dos pedidos" big={brl(data.resumo.total)} sub={`${data.resumo.qtd_pedidos} pedido(s) · ${data.resumo.cancelados} cancelado(s)`} />
+            <Kpi label="Orçamentos ainda em aberto" big={String(data.orcamentos_abertos.qtd)} cor={AMARELO} sub={`${brl(data.orcamentos_abertos.valor)} (não entram na cobrança)`} />
+          </div>
+
+          <section className="rounded-xl border p-4" style={CARD}>
+            <div className="flex flex-wrap items-center gap-3 mb-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider mr-auto" style={{ color: '#909098' }}>Pedidos de {nomeCliente || 'cliente'}</h2>
+              <label className="flex items-center gap-1.5 text-xs text-zinc-300"><input type="checkbox" checked={mostrarPagos} onChange={(e) => setMostrarPagos(e.target.checked)} /> Mostrar também os pagos</label>
+            </div>
+            {visiveis.length === 0 ? <p className="text-sm" style={{ color: '#909098' }}>Este cliente não tem pedidos em aberto. 🎉</p> : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <tbody>
+                    {visiveis.map((p) => {
+                      const incluido = p.em_aberto && !fora.has(p.id)
+                      return (
+                        <tr key={p.id} className="border-t first:border-0" style={{ borderColor: '#303034', opacity: p.em_aberto && !incluido ? 0.5 : 1 }}>
+                          <td className="py-2 pr-2 w-6">
+                            {p.em_aberto && <input type="checkbox" checked={incluido} title="Incluir na cobrança"
+                              onChange={() => setFora((f) => { const n = new Set(f); n.has(p.id) ? n.delete(p.id) : n.add(p.id); return n })} />}
+                          </td>
+                          <td className="py-2 pr-2 text-zinc-100">
+                            <Link to={`/pedidos/${p.id}`} className="hover:underline">{p.titulo}</Link>
+                            <div className="text-[11px]" style={{ color: '#909098' }}>
+                              {fmtData((p.created_at || '').slice(0, 10))} · {PEDIDO_STATUS[p.status] ?? p.status}
+                              {p.origem === 'orcamento' && ` · orçamento Nº ${String(p.orcamento_numero ?? '').padStart(4, '0')}`}
+                            </div>
+                          </td>
+                          <td className="pr-2 text-right font-semibold whitespace-nowrap" style={{ color: p.pago ? VERDE : p.em_aberto ? '#fb923c' : '#909098' }}>{brl(p.valor)}</td>
+                          <td className="text-right whitespace-nowrap">
+                            {p.status === 'cancelado' || !(p.valor > 0) ? <span className="text-[11px]" style={{ color: '#909098' }}>{p.status === 'cancelado' ? 'cancelado' : 'sem valor'}</span> : p.pago ? (
+                              <button type="button" disabled={marcar.isPending} onClick={() => marcar.mutate({ id: p.id, pago: false })} title="Clique para desfazer" className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold" style={{ color: VERDE, background: VERDE + '1f' }}><CheckCircle2 className="w-3 h-3" /> Pago</button>
+                            ) : (
+                              <button type="button" disabled={marcar.isPending} onClick={() => marcar.mutate({ id: p.id, pago: true })} title="Marcar como pago" className="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] font-bold hover:bg-white/5" style={{ color: LARANJA, borderColor: LARANJA + '55' }}><Clock className="w-3 h-3" /> Marcar pago</button>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {abertos.length > 0 && (
+            <section className="rounded-xl border p-4" style={CARD}>
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: '#909098' }}>Enviar para o cliente</h2>
+              <label className="text-xs text-zinc-400 space-y-1 block mb-3">Observação no final da mensagem (ex.: chave Pix) — fica salva
+                <textarea className={fieldCls} style={FIELD} rows={2} placeholder="Ex.: Pix: 00.000.000/0001-00 (Camiseta Design)" value={extra} onChange={(e) => salvarExtra(e.target.value)} />
+              </label>
+              <pre className="whitespace-pre-wrap rounded-lg border p-3 text-sm text-zinc-200 mb-3" style={{ background: '#1D1D1F', borderColor: '#303034', fontFamily: 'inherit' }}>{selecionados.length ? mensagem : 'Marque pelo menos um pedido para montar a mensagem.'}</pre>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="mr-auto text-sm text-zinc-300">Total na cobrança: <b className="text-lg" style={{ color: '#fb923c' }}>{brl(totalSel)}</b></div>
+                <button type="button" disabled={!selecionados.length} onClick={copiar} className="flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold text-zinc-200 disabled:opacity-50" style={{ borderColor: '#303034' }}><Copy className="w-4 h-4" /> Copiar mensagem</button>
+                <button type="button" disabled={!selecionados.length} onClick={() => gerarPdfExtrato(nomeCliente, escolhido?.whatsapp || '', linhas, { total: data.resumo.total, pago: data.resumo.pago, em_aberto: totalSel }, extra)} className="flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold text-zinc-200 disabled:opacity-50" style={{ borderColor: '#303034' }}><Download className="w-4 h-4" /> PDF</button>
+                <button type="button" disabled={!selecionados.length} onClick={abrirWhats} className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-bold disabled:opacity-50" style={{ background: '#25D366', color: '#0B0B0C' }}><MessageCircle className="w-4 h-4" /> Abrir no WhatsApp</button>
+              </div>
+            </section>
+          )}
+        </>
+      )}
     </div>
   )
 }

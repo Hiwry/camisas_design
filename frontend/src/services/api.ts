@@ -512,5 +512,6 @@ export const financeiroService = {
   criarSaida: (data: Record<string, unknown>) => api.post('/saidas', data).then((r) => r.data),
   atualizarSaida: (id: number, data: Record<string, unknown>) => api.put(`/saidas/${id}`, data).then((r) => r.data),
   excluirSaida: (id: number) => api.delete(`/saidas/${id}`).then((r) => r.data),
+  cliente: (nome: string, whatsapp: string) => api.get('/financeiro/cliente', { params: { nome, whatsapp } }).then((r) => r.data),
   marcarPago: (pedidoId: number, pago: boolean) => api.patch(`/pedidos/${pedidoId}/pagamento`, { pago }).then((r) => r.data),
 }

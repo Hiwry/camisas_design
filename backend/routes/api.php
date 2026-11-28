@@ -117,6 +117,7 @@ Route::middleware(['auth:sanctum', 'ativo'])->group(function () {
     // Financeiro: saídas e dashboards separados (pedidos normais x orçamentos) - somente admin
     Route::middleware('admin')->group(function () {
         Route::get('/financeiro/dashboard',  [FinanceiroController::class, 'dashboard']);
+        Route::get('/financeiro/cliente',    [FinanceiroController::class, 'cliente']);
         Route::get('/saidas',                [SaidaController::class, 'index']);
         Route::post('/saidas',               [SaidaController::class, 'store']);
         Route::put('/saidas/{saida}',        [SaidaController::class, 'update']);
