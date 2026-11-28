@@ -140,7 +140,8 @@ class ProspeccaoService
     {
         $cfg   = $this->config();
         $agora = ($agora ?? now())->copy()->setTimezone($this->tz());
-        if ($agora->isWeekend()) {
+        // domingo nunca; sábado só se estiver habilitado nos ajustes
+        if ($agora->isSunday() || ($agora->isSaturday() && !($cfg['enviar_sabado'] ?? true))) {
             return false;
         }
         return $agora->hour >= (int) $cfg['hora_inicio'] && $agora->hour < (int) $cfg['hora_fim'];

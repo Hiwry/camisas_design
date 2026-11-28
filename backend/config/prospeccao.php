@@ -21,6 +21,7 @@ return [
         'aquecimento_passo'  => 5,       // +N por dia até o teto
         'hora_inicio'        => 9,
         'hora_fim'           => 17,
+        'enviar_sabado'      => true,    // domingo nunca envia
         'intervalo_min_seg'  => 60,
         'intervalo_max_seg'  => 180,
         'dias_followup_1'    => 3,       // dias após a mensagem inicial

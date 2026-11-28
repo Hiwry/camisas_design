@@ -390,6 +390,7 @@ class ProspeccaoController extends Controller
             'aquecimento_passo'  => 'sometimes|integer|min:0|max:50',
             'hora_inicio'        => 'sometimes|integer|min:0|max:23',
             'hora_fim'           => 'sometimes|integer|min:1|max:24',
+            'enviar_sabado'      => 'sometimes|boolean',
             'intervalo_min_seg'  => 'sometimes|integer|min:30|max:3600',
             'intervalo_max_seg'  => 'sometimes|integer|min:30|max:7200',
             'dias_followup_1'    => 'sometimes|integer|min:1|max:30',

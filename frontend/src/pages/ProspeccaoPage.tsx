@@ -92,7 +92,7 @@ export default function ProspeccaoPage() {
           <span>Envio: <b style={{ color: ativo ? '#10b981' : '#f87171' }}>{ativo ? 'ligado' : 'desligado'}</b></span>
           <span>Hoje: <b className="text-white">{resumo.enviados_hoje}/{resumo.limite_hoje}</b> mensagens</span>
           <span>Horário: <b className="text-white">{resumo.dentro_horario ? 'dentro da janela' : 'fora da janela'}</b>
-            {' '}({resumo.config.hora_inicio}h–{resumo.config.hora_fim}h, seg–sex)</span>
+            {' '}({resumo.config.hora_inicio}h–{resumo.config.hora_fim}h, {resumo.config.enviar_sabado === false ? 'seg–sex' : 'seg–sáb'})</span>
           <span>Total na base: <b className="text-white">{resumo.total}</b></span>
         </div>
       )}
@@ -892,7 +892,7 @@ function Ajustes({ config }: { config: ProspeccaoConfig }) {
   const salvar = useMutation({
     mutationFn: () => prospeccaoService.config({
       meu_nome: f.meu_nome, limite_max_dia: f.limite_max_dia, limite_inicial_dia: f.limite_inicial_dia,
-      aquecimento_passo: f.aquecimento_passo, hora_inicio: f.hora_inicio, hora_fim: f.hora_fim,
+      aquecimento_passo: f.aquecimento_passo, hora_inicio: f.hora_inicio, hora_fim: f.hora_fim, enviar_sabado: f.enviar_sabado !== false,
       intervalo_min_seg: f.intervalo_min_seg, intervalo_max_seg: f.intervalo_max_seg,
       dias_followup_1: f.dias_followup_1, dias_followup_2: f.dias_followup_2,
     }),
@@ -973,7 +973,10 @@ function Ajustes({ config }: { config: ProspeccaoConfig }) {
           {num('limite_max_dia', 'Teto por dia')}
           {num('hora_inicio', 'Começa às', 'h')}
           {num('hora_fim', 'Termina às', 'h')}
-          <div />
+          <label className="flex items-center gap-2 text-xs text-zinc-300 self-end pb-2">
+            <input type="checkbox" checked={f.enviar_sabado !== false} onChange={(e) => setF({ ...f, enviar_sabado: e.target.checked })} />
+            Enviar também aos sábados
+          </label>
           {num('intervalo_min_seg', 'Intervalo mínimo', 's')}
           {num('intervalo_max_seg', 'Intervalo máximo', 's')}
           <div />

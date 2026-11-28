@@ -189,6 +189,7 @@ export interface ProspeccaoConfig {
   aquecimento_passo: number
   hora_inicio: number
   hora_fim: number
+  enviar_sabado?: boolean
   intervalo_min_seg: number
   intervalo_max_seg: number
   dias_followup_1: number
