@@ -46,4 +46,19 @@ class ProspeccaoHorarioTest extends TestCase
         $this->assertFalse($s->dentroDoHorario($this->quando('2026-11-28', 12)));
         $this->assertFalse($s->dentroDoHorario($this->quando('2026-11-29', 10)));  // domingo nunca
     }
+
+    public function test_ajustes_novos_funcionam_com_config_cache_antigo(): void
+    {
+        // simula o servidor com config:cache de antes do deploy (sem as chaves novas)
+        config(['prospeccao.defaults' => array_diff_key(config('prospeccao.defaults'), ['enviar_sabado' => 1, 'hora_fim_sabado' => 1])]);
+        $s = new ProspeccaoService();
+
+        $this->assertSame(14, $s->config()['hora_fim_sabado']);               // padrão aparece
+        $this->assertTrue($s->config()['enviar_sabado']);
+
+        $s->salvarConfig(['hora_fim_sabado' => 12, 'enviar_sabado' => false]); // e dá para salvar
+        $this->assertSame(12, $s->config()['hora_fim_sabado']);
+        $this->assertFalse($s->config()['enviar_sabado']);
+        $this->assertFalse($s->dentroDoHorario($this->quando('2026-11-28', 10)));
+    }
 }

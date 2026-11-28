@@ -20,6 +20,17 @@ class ProspeccaoService
     private const CACHE_PROXIMO = 'prospeccao.proximo_envio';
     private const CACHE_FALHAS  = 'prospeccao.falhas_seguidas';
 
+    /**
+     * Ajustes criados depois da 1ª versão. Ficam aqui (e não só em config/prospeccao.php) para funcionarem
+     * mesmo se o servidor ainda estiver com um config:cache antigo logo depois de um deploy.
+     */
+    private const PADROES_NOVOS = ['enviar_sabado' => true, 'hora_fim_sabado' => 14];
+
+    private function padroes(): array
+    {
+        return array_merge(self::PADROES_NOVOS, config('prospeccao.defaults'));
+    }
+
     private WhatsAppService $wa;
 
     public function __construct(?WhatsAppService $wa = null)
@@ -37,12 +48,12 @@ class ProspeccaoService
     public function config(): array
     {
         $salvo = Cache::get(self::CACHE_CONFIG, []);
-        return array_merge(config('prospeccao.defaults'), is_array($salvo) ? $salvo : []);
+        return array_merge($this->padroes(), is_array($salvo) ? $salvo : []);
     }
 
     public function salvarConfig(array $novos): array
     {
-        $permitidas = array_keys(config('prospeccao.defaults'));
+        $permitidas = array_keys($this->padroes());
         $atual = $this->config();
         foreach ($novos as $k => $v) {
             if (in_array($k, $permitidas, true)) {
