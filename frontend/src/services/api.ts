@@ -517,3 +517,12 @@ export const financeiroService = {
   cliente: (nome: string, whatsapp: string) => api.get('/financeiro/cliente', { params: { nome, whatsapp } }).then((r) => r.data),
   marcarPago: (pedidoId: number, pago: boolean) => api.patch(`/pedidos/${pedidoId}/pagamento`, { pago }).then((r) => r.data),
 }
+
+// ─── Prospecção: acompanhamento manual (planilha no sistema, não envia mensagens) ───
+export const acompanhamentoService = {
+  listar: () => api.get('/prospeccao/acompanhamentos').then((r) => r.data),
+  resumo: () => api.get('/prospeccao/acompanhamentos/resumo').then((r) => r.data),
+  criar: (data: Record<string, unknown>) => api.post('/prospeccao/acompanhamentos', data).then((r) => r.data),
+  atualizar: (id: number, data: Record<string, unknown>) => api.put(`/prospeccao/acompanhamentos/${id}`, data).then((r) => r.data),
+  excluir: (id: number) => api.delete(`/prospeccao/acompanhamentos/${id}`).then((r) => r.data),
+}

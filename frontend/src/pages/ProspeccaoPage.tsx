@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ProspeccaoAcompanhamento from '@/pages/ProspeccaoAcompanhamento'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
@@ -37,7 +38,7 @@ const input =
 
 export default function ProspeccaoPage() {
   const qc = useQueryClient()
-  const [aba, setAba] = useState<'aprovar' | 'fila' | 'respostas' | 'contatos' | 'modelos' | 'config'>('aprovar')
+  const [aba, setAba] = useState<'aprovar' | 'fila' | 'respostas' | 'acompanhamento' | 'contatos' | 'modelos' | 'config'>('aprovar')
 
   const { data: resumo } = useQuery({
     queryKey: ['prosp-resumo'], queryFn: prospeccaoService.resumo, refetchInterval: 10000,
@@ -109,7 +110,7 @@ export default function ProspeccaoPage() {
 
       {/* Abas */}
       <div className="flex gap-1 border-b" style={{ borderColor: '#222225' }}>
-        {(['aprovar', 'fila', 'respostas', 'contatos', 'modelos', 'config'] as const).map((a) => (
+        {(['aprovar', 'fila', 'respostas', 'acompanhamento', 'contatos', 'modelos', 'config'] as const).map((a) => (
           <button key={a} onClick={() => setAba(a)}
             className="px-4 py-2 text-sm font-medium -mb-px border-b-2 transition-colors"
             style={{
@@ -118,6 +119,7 @@ export default function ProspeccaoPage() {
             }}>
             {a === 'aprovar' ? `Aprovar contatos${f.pendente ? ` (${f.pendente})` : ''}` : a === 'fila' ? 'Prévia do envio'
               : a === 'respostas' ? <>Respostas e vendas{naoLidas > 0 && <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold" style={{ background: '#ef4444', color: '#fff' }}>{naoLidas}</span>}</>
+              : a === 'acompanhamento' ? 'Acompanhamento manual'
               : a === 'contatos' ? 'Contatos' : a === 'modelos' ? 'Mensagens' : 'Conexão e ajustes'}
           </button>
         ))}
@@ -126,6 +128,7 @@ export default function ProspeccaoPage() {
       {aba === 'aprovar' && <Aprovar total={f.pendente ?? 0} />}
       {aba === 'fila' && <Fila />}
       {aba === 'respostas' && <Respostas />}
+      {aba === 'acompanhamento' && <ProspeccaoAcompanhamento />}
       {aba === 'contatos' && <Contatos />}
       {aba === 'modelos' && <Modelos porModelo={resumo?.por_modelo ?? []} />}
       {aba === 'config' && resumo && <Ajustes config={resumo.config} />}

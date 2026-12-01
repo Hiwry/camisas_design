@@ -17,6 +17,7 @@ use App\Http\Controllers\RevisaoArteController;
 use App\Http\Controllers\RevisaoImagemController;
 use App\Http\Controllers\WhatsAppController;
 use App\Http\Controllers\ProspeccaoController;
+use App\Http\Controllers\ProspeccaoAcompanhamentoController;
 use App\Http\Controllers\Api\Publico\RastreioController;
 use App\Http\Controllers\Api\GrupoController;
 use App\Http\Controllers\Api\GrupoPublicoController;
@@ -232,6 +233,13 @@ Route::middleware(['auth:sanctum', 'ativo'])->group(function () {
             Route::get('/whatsapp/qrcode',                 [ProspeccaoController::class, 'qrcode']);
             Route::post('/whatsapp/desconectar',           [ProspeccaoController::class, 'desconectar']);
             Route::post('/whatsapp/configurar-webhook',    [ProspeccaoController::class, 'configurarWebhook']);
+
+            // Acompanhamento manual (planilha no sistema; não envia mensagens)
+            Route::get('/acompanhamentos/resumo',           [ProspeccaoAcompanhamentoController::class, 'resumo']);
+            Route::get('/acompanhamentos',                  [ProspeccaoAcompanhamentoController::class, 'index']);
+            Route::post('/acompanhamentos',                 [ProspeccaoAcompanhamentoController::class, 'store']);
+            Route::put('/acompanhamentos/{acompanhamento}', [ProspeccaoAcompanhamentoController::class, 'update']);
+            Route::delete('/acompanhamentos/{acompanhamento}', [ProspeccaoAcompanhamentoController::class, 'destroy']);
         });
     });
 
