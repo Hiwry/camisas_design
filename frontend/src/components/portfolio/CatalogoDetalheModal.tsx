@@ -339,9 +339,9 @@ export default function CatalogoDetalheModal({
         </div>
 
         {/* Conteúdo Rolável */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#1F1F1F]">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#1F1F1F]">
           {/* Coluna Esquerda: Galeria Frente / Costas / Detalhes */}
-          <div className="lg:col-span-6 p-4 sm:p-6 flex flex-col gap-4 bg-[#0D0D0D]">
+          <div className="lg:col-span-6 min-w-0 p-4 sm:p-6 flex flex-col gap-4 bg-[#0D0D0D]">
             <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#EFEFEF] border border-[#262626] flex items-center justify-center">
               {slideAtual.url ? (
                 <img
@@ -451,7 +451,7 @@ export default function CatalogoDetalheModal({
           </div>
 
           {/* Coluna Direita: Personalização, Tabela de Preços e Ações */}
-          <div className="lg:col-span-6 p-4 sm:p-6 flex flex-col gap-4 bg-[#0B0B0B]">
+          <div className="lg:col-span-6 min-w-0 p-4 sm:p-6 flex flex-col gap-4 bg-[#0B0B0B]">
             {/* Quantidade + Tecido */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div className="sm:col-span-5 rounded-xl border border-[#262626] bg-[#171717] p-3">
@@ -515,7 +515,7 @@ export default function CatalogoDetalheModal({
 
             {/* Seleção de Tamanhos */}
             <div className="rounded-xl border border-[#262626] bg-[#171717] p-3">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-1 mb-2">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                   Tamanhos
                 </label>
@@ -679,8 +679,8 @@ export default function CatalogoDetalheModal({
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-[#262626] bg-[#171717] p-3.5 flex items-center justify-between">
-                <div>
+              <div className="rounded-xl border border-[#262626] bg-[#171717] p-3.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block">
                     Orçamento personalizado ({servicoLabel})
                   </span>

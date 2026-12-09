@@ -15,6 +15,11 @@
 
 /* ── Base ───────────────────────────────────────────────────── */
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     @apply antialiased;
     background: #080808;
@@ -38,6 +43,14 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
   ::-webkit-scrollbar-thumb:hover { background: #3a3a3a; }
+
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* ── Componentes ────────────────────────────────────────────── */

@@ -69,7 +69,7 @@ export default function PortfolioCentralPage({
   ]
 
   return (
-    <div className="min-h-screen bg-[#080808] text-white p-4 sm:p-6 space-y-4">
+    <div className="min-h-screen min-w-0 overflow-x-clip bg-[#080808] text-white p-4 sm:p-6 space-y-4">
       {/* Cabeçalho Unificado */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -86,7 +86,7 @@ export default function PortfolioCentralPage({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <a
             href="/portfolio"
             target="_blank"
@@ -109,7 +109,7 @@ export default function PortfolioCentralPage({
       </div>
 
       {/* Abas Internas */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#222226]">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#222226] scrollbar-none max-w-full">
         {tabs.map((t) => {
           const Icon = t.icon
           const active = tab === t.id

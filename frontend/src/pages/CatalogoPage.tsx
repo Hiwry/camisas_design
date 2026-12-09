@@ -386,29 +386,29 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
   return (
     <div
       className={clsx(
-        'text-white flex flex-col font-reading selection:bg-[#FFC400] selection:text-black',
+        'text-white flex flex-col font-reading selection:bg-[#FFC400] selection:text-black w-full max-w-full overflow-x-clip',
         isPublic ? 'min-h-screen pb-20 md:pb-0' : 'min-h-full'
       )}
       style={{ backgroundColor: '#080808' }}
     >
       {/* ── 1. CABEÇALHO HORIZONTAL COMPACTO (Versão Pública sem sidebar admin) ── */}
       {isPublic && (
-        <header className="sticky top-0 z-30 border-b border-[#1E1E1E] bg-[#080808]/95 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 w-full border-b border-[#1E1E1E] bg-[#080808]/95 backdrop-blur-md">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3 min-w-0">
             {/* Logomarca original CD + Nome */}
-            <Link to="/" className="flex items-center gap-2.5 flex-shrink-0">
+            <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <img
                 src={logoSrc}
                 alt="Camiseta Design"
-                className="h-8 sm:h-9 w-auto object-contain"
+                className="h-7 sm:h-9 w-auto object-contain flex-shrink-0"
                 onError={(e) => {
                   const img = e.currentTarget
                   img.onerror = null
                   img.src = '/logo.png'
                 }}
               />
-              <div className="leading-none">
-                <span className="font-display font-black text-sm sm:text-base tracking-tight text-white uppercase block">
+              <div className="leading-none min-w-0">
+                <span className="font-display font-black text-xs sm:text-base tracking-tight text-white uppercase block truncate">
                   Camiseta <span className="text-[#FFC400]">Design</span>
                 </span>
                 <span className="text-[10px] text-zinc-400 font-medium hidden sm:block">
@@ -446,7 +446,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
             </nav>
 
             {/* Pesquisa + Favoritos + CTA Orçamento */}
-            <div className="flex items-center gap-2 sm:gap-3 flex-1 lg:flex-initial justify-end">
+            <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
               <div className="relative hidden md:block w-52 xl:w-64">
                 <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -476,7 +476,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
                   scrollToVitrine()
                 }}
                 className={clsx(
-                  'relative h-9 px-2.5 rounded-lg border flex items-center justify-center gap-1.5 transition-colors',
+                  'relative h-8 sm:h-9 px-2 sm:px-2.5 rounded-lg border flex items-center justify-center gap-1 sm:gap-1.5 transition-colors flex-shrink-0',
                   somenteFavoritos
                     ? 'bg-[#FFC400]/15 border-[#FFC400] text-[#FFC400]'
                     : 'bg-[#171717] border-[#262626] text-zinc-200 hover:border-zinc-500'
@@ -492,7 +492,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
                 <button
                   type="button"
                   onClick={() => setShowFavOrcModal(true)}
-                  className="h-9 px-3 rounded-lg border border-[#FFC400]/50 bg-[#FFC400]/10 text-[#FFC400] text-xs font-bold hover:bg-[#FFC400]/20 whitespace-nowrap"
+                  className="hidden sm:inline-flex items-center h-9 px-3 rounded-lg border border-[#FFC400]/50 bg-[#FFC400]/10 text-[#FFC400] text-xs font-bold hover:bg-[#FFC400]/20 whitespace-nowrap flex-shrink-0"
                 >
                   Orçar Favoritos ({favoritosIds.length})
                 </button>
@@ -502,9 +502,10 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
               <button
                 type="button"
                 onClick={handleSolicitarOrcamentoGeral}
-                className="h-9 px-3 sm:px-4 rounded-lg bg-[#FFC400] hover:bg-[#FFD033] text-black text-xs font-extrabold tracking-tight transition-all whitespace-nowrap font-display"
+                className="h-8 sm:h-9 px-2.5 sm:px-4 rounded-lg bg-[#FFC400] hover:bg-[#FFD033] text-black text-[11px] sm:text-xs font-extrabold tracking-tight transition-all whitespace-nowrap font-display flex-shrink-0"
               >
-                Solicitar orçamento
+                <span className="sm:hidden">Orçamento</span>
+                <span className="hidden sm:inline">Solicitar orçamento</span>
               </button>
             </div>
           </div>
@@ -523,7 +524,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
                 • {itensBackend.length} modelos cadastrados
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowModalPdf(true)}
@@ -556,7 +557,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-7 sm:space-y-9">
+      <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-3 sm:px-6 py-4 sm:py-7 space-y-6 sm:space-y-9">
         {/* ── 2. BANNER PRINCIPAL COMPACTO ── */}
         <section className="relative overflow-hidden rounded-2xl border border-[#242424] bg-[#0D0D0D]">
           {/* Elementos gráficos diagonais discretos em amarelo */}
@@ -569,15 +570,15 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
             <div className="absolute right-36 -top-12 w-4 h-[160%] bg-[#FFC400]/40 -skew-x-12 hidden sm:block" />
           </div>
 
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 items-center gap-6 px-5 py-6 sm:px-8 sm:py-8">
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 items-center gap-5 sm:gap-6 px-4 py-5 sm:px-8 sm:py-8">
             {/* Texto lateral esquerda */}
-            <div className="md:col-span-7 space-y-3.5">
+            <div className="md:col-span-7 space-y-3.5 min-w-0">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#171717] border border-[#2A2A2A] text-[11px] font-semibold text-zinc-200">
                 <span className="w-2 h-2 rounded-full bg-[#FFC400]" />
                 <span>Fazemos até 1 unidade.</span>
               </div>
 
-              <h1 className="font-display font-black text-3xl sm:text-4xl lg:text-[42px] leading-[1.05] tracking-tight uppercase">
+              <h1 className="font-display font-black text-2xl sm:text-4xl lg:text-[42px] leading-[1.05] tracking-tight uppercase">
                 <span className="text-white block">SEU ESTILO.</span>
                 <span className="text-[#FFC400] block">SUA IDENTIDADE.</span>
               </h1>
@@ -602,8 +603,8 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
             </div>
 
             {/* Mockups à direita: Esportiva + Fardamento + Estampa Artística */}
-            <div className="md:col-span-5 flex items-center justify-center md:justify-end gap-2 sm:gap-3">
-              <div className="w-24 sm:w-32 aspect-[11/12] rounded-xl bg-[#171717]/90 border border-[#2A2A2A] p-2 flex flex-col items-center justify-center shadow-xl">
+            <div className="md:col-span-5 min-w-0 w-full flex items-center justify-center md:justify-end gap-2 sm:gap-3">
+              <div className="flex-1 max-w-[96px] sm:flex-none sm:w-32 aspect-[11/12] min-w-0 rounded-xl bg-[#171717]/90 border border-[#2A2A2A] p-1.5 sm:p-2 flex flex-col items-center justify-center shadow-xl">
                 <CamisaMockupSvg
                   meta={{
                     primaryColor: '#1D4ED8',
@@ -617,7 +618,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
                 <span className="text-[9px] font-bold uppercase text-zinc-300 mt-1">Esportiva</span>
               </div>
 
-              <div className="w-28 sm:w-36 aspect-[11/12] rounded-xl bg-[#171717] border border-[#FFC400]/40 p-2 flex flex-col items-center justify-center shadow-2xl -translate-y-1.5">
+              <div className="flex-[1.15] max-w-[112px] sm:flex-none sm:w-36 aspect-[11/12] min-w-0 rounded-xl bg-[#171717] border border-[#FFC400]/40 p-1.5 sm:p-2 flex flex-col items-center justify-center shadow-2xl -translate-y-1.5">
                 <CamisaMockupSvg
                   meta={{
                     primaryColor: '#1E293B',
@@ -631,7 +632,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
                 <span className="text-[9px] font-bold uppercase text-[#FFC400] mt-1">Fardamento</span>
               </div>
 
-              <div className="w-24 sm:w-32 aspect-[11/12] rounded-xl bg-[#171717]/90 border border-[#2A2A2A] p-2 flex flex-col items-center justify-center shadow-xl">
+              <div className="flex-1 max-w-[96px] sm:flex-none sm:w-32 aspect-[11/12] min-w-0 rounded-xl bg-[#171717]/90 border border-[#2A2A2A] p-1.5 sm:p-2 flex flex-col items-center justify-center shadow-xl">
                 <CamisaMockupSvg
                   meta={{
                     primaryColor: '#4C1D95',
@@ -649,7 +650,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
         </section>
 
         {/* ── 3. CATEGORIAS VISUAIS: "Encontre sua categoria" ── */}
-        <section className="space-y-3.5">
+        <section className="space-y-3.5 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span className="w-1.5 h-5 rounded-full bg-[#FFC400]" />
@@ -669,7 +670,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
           </div>
 
           {/* Carrossel horizontal no mobile, grade uniforme no desktop */}
-          <div className="flex md:grid md:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
+          <div className="flex md:grid md:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3 overflow-x-auto pb-2 md:pb-0 scrollbar-none max-w-full">
             {categoriasExibicao.map((cat) => {
               const selecionada = categoriaAtiva === cat.id
               return (
@@ -725,10 +726,10 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
         </section>
 
         {/* ── 4. BARRA DE FILTROS E PESQUISA ── */}
-        <section id="catalogo-vitrine" className="space-y-3 pt-1">
-          <div className="rounded-2xl border border-[#242424] bg-[#171717] p-3.5 sm:p-4 space-y-3">
+        <section id="catalogo-vitrine" className="space-y-3 pt-1 min-w-0">
+          <div className="rounded-2xl border border-[#242424] bg-[#171717] p-3.5 sm:p-4 space-y-3 min-w-0">
             {/* Pílulas de filtro por serviço */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none max-w-full">
               {servicosExibicao.map((srv) => {
                 const ativo = servicoAtivo === srv.id
                 return (
@@ -772,12 +773,12 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap min-w-0">
                 <select
                   value={ordenacao}
                   onChange={(e) => setOrdenacao(e.target.value as OrdenacaoCatalogo)}
                   aria-label="Ordenar modelos"
-                  className="h-10 px-3 rounded-xl bg-[#101010] border border-[#282828] text-xs font-semibold text-zinc-200 outline-none focus:border-[#FFC400]"
+                  className="h-10 px-3 rounded-xl bg-[#101010] border border-[#282828] text-xs font-semibold text-zinc-200 outline-none focus:border-[#FFC400] min-w-0 max-w-full"
                 >
                   <option value="recentes">Ordenar: Recentes</option>
                   <option value="populares">Ordenar: Populares</option>
@@ -798,6 +799,16 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
                   <span>Filtros</span>
                 </button>
 
+                {favoritosIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowFavOrcModal(true)}
+                    className="sm:hidden h-10 px-3 rounded-xl border border-[#FFC400]/50 bg-[#FFC400]/10 text-[#FFC400] text-xs font-bold hover:bg-[#FFC400]/20 whitespace-nowrap"
+                  >
+                    Orçar Favoritos ({favoritosIds.length})
+                  </button>
+                )}
+
                 <span className="text-xs font-semibold text-zinc-400 whitespace-nowrap ml-auto sm:ml-1">
                   <strong className="text-white">{itensFiltrados.length}</strong>{' '}
                   {itensFiltrados.length === 1 ? 'modelo encontrado' : 'modelos encontrados'}
@@ -808,12 +819,12 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
             {/* Painel compacto de filtros adicionais */}
             {mostrarFiltrosExtras && (
               <div className="pt-2.5 border-t border-[#242424] flex flex-wrap items-center gap-3 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="text-zinc-400 font-semibold">Tecido:</span>
+                <div className="flex items-center gap-2 min-w-0 max-w-full">
+                  <span className="text-zinc-400 font-semibold flex-shrink-0">Tecido:</span>
                   <select
                     value={tecidoFiltro}
                     onChange={(e) => setTecidoFiltro(e.target.value)}
-                    className="h-8 px-2.5 rounded-lg bg-[#101010] border border-[#282828] text-xs text-zinc-200 outline-none focus:border-[#FFC400]"
+                    className="h-8 px-2.5 rounded-lg bg-[#101010] border border-[#282828] text-xs text-zinc-200 outline-none focus:border-[#FFC400] min-w-0 max-w-full"
                   >
                     <option value="todos">Todos os tecidos</option>
                     {TECIDOS_CATALOGO.map((t) => (
@@ -891,7 +902,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
                 return (
                   <article
                     key={item.id}
-                    className="group flex flex-col rounded-xl border border-[#262626] bg-[#171717] overflow-hidden hover:border-[#FFC400]/60 transition-all h-full"
+                    className="group flex flex-col min-w-0 rounded-xl border border-[#262626] bg-[#171717] overflow-hidden hover:border-[#FFC400]/60 transition-all h-full"
                   >
                     {/* Área da imagem padronizada com fundo neutro claro + frente e costas */}
                     <div
@@ -948,13 +959,13 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
                     </div>
 
                     {/* Corpo do Card (dimensões uniformes) */}
-                    <div className="p-3 sm:p-4 flex flex-col flex-1 justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span className="text-[10px] sm:text-[11px] font-mono font-semibold text-zinc-400">
+                    <div className="p-2.5 sm:p-4 flex flex-col flex-1 justify-between gap-2.5 sm:gap-3 min-w-0">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1 min-w-0">
+                          <span className="text-[10px] sm:text-[11px] font-mono font-semibold text-zinc-400 flex-shrink-0">
                             {refCode}
                           </span>
-                          <span className="text-[10px] font-semibold text-zinc-300 bg-[#222222] px-2 py-0.5 rounded truncate max-w-[68%]">
+                          <span className="text-[10px] font-semibold text-zinc-300 bg-[#222222] px-1.5 sm:px-2 py-0.5 rounded truncate min-w-0">
                             {servicoLabel}
                           </span>
                         </div>
@@ -996,7 +1007,7 @@ export default function CatalogoPage({ isPublic = false }: CatalogoPageProps) {
                       <button
                         type="button"
                         onClick={() => setItemVisualizando(item)}
-                        className="w-full py-2.5 px-3 rounded-lg bg-[#222222] hover:bg-[#FFC400] text-white hover:text-black border border-[#323232] hover:border-[#FFC400] text-xs font-extrabold transition-all font-display"
+                        className="w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg bg-[#222222] hover:bg-[#FFC400] text-white hover:text-black border border-[#323232] hover:border-[#FFC400] text-[11px] sm:text-xs font-extrabold transition-all font-display"
                       >
                         Personalizar modelo
                       </button>
