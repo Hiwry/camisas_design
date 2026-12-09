@@ -42,12 +42,16 @@ class LandingPageConfigService
                         'imagem_desktop' => '/landing/hero-camisa-destaque.jpg',
                         'imagem_mobile'  => '',
                         'alt'            => 'Camisa personalizada Camiseta Design',
-                        'pos_x'          => 50,
-                        'pos_y'          => 50,
-                        'zoom'           => 100,
-                        'enquadramento'  => 'contain',
-                        'ordem'          => 0,
-                        'ativo'          => true,
+                        'pos_x'                => 50,
+                        'pos_y'                => 50,
+                        'zoom'                 => 100,
+                        'enquadramento'        => 'contain',
+                        'pos_x_mobile'         => 50,
+                        'pos_y_mobile'         => 50,
+                        'zoom_mobile'          => 100,
+                        'enquadramento_mobile' => 'contain',
+                        'ordem'                => 0,
+                        'ativo'                => true,
                     ],
                 ],
             ],
@@ -164,7 +168,22 @@ class LandingPageConfigService
         $merged['links_config'] = array_merge($defaults['links_config'], $config['links_config'] ?? []);
 
         if (isset($config['hero']['banners']) && is_array($config['hero']['banners'])) {
-            $merged['hero']['banners'] = array_values($config['hero']['banners']);
+            $merged['hero']['banners'] = array_map(function ($b) {
+                if (!is_array($b)) {
+                    return $b;
+                }
+                $posX = $b['pos_x'] ?? 50;
+                $posY = $b['pos_y'] ?? 50;
+                $zoom = $b['zoom'] ?? 100;
+                $enq  = $b['enquadramento'] ?? 'contain';
+
+                return array_merge([
+                    'pos_x_mobile'         => $posX,
+                    'pos_y_mobile'         => $posY,
+                    'zoom_mobile'          => $zoom,
+                    'enquadramento_mobile' => $enq,
+                ], $b);
+            }, array_values($config['hero']['banners']));
         }
         if (isset($config['diferenciais']) && is_array($config['diferenciais'])) {
             $merged['diferenciais'] = array_values($config['diferenciais']);
@@ -223,19 +242,27 @@ class LandingPageConfigService
             }
             $imgDesktop = self::validateSafeUrl($b['imagem_desktop'] ?? '', 'Imagem desktop do banner');
             $imgMobile  = self::validateSafeUrl($b['imagem_mobile'] ?? '', 'Imagem mobile do banner');
-            $enq = in_array($b['enquadramento'] ?? 'contain', ['contain', 'cover'], true) ? $b['enquadramento'] : 'contain';
+            $enq        = in_array($b['enquadramento'] ?? 'contain', ['contain', 'cover'], true) ? $b['enquadramento'] : 'contain';
+            $posX       = max(0, min(100, (int) ($b['pos_x'] ?? 50)));
+            $posY       = max(0, min(100, (int) ($b['pos_y'] ?? 50)));
+            $zoom       = max(50, min(200, (int) ($b['zoom'] ?? 100)));
+            $enqMobile  = in_array($b['enquadramento_mobile'] ?? $enq, ['contain', 'cover'], true) ? ($b['enquadramento_mobile'] ?? $enq) : $enq;
             $banners[] = [
-                'id'             => self::cleanId($b['id'] ?? ('banner-' . ($idx + 1))),
-                'titulo_interno' => self::cleanText($b['titulo_interno'] ?? ('Banner ' . ($idx + 1)), 120),
-                'imagem_desktop' => $imgDesktop,
-                'imagem_mobile'  => $imgMobile,
-                'alt'            => self::cleanText($b['alt'] ?? 'Camisa personalizada', 160),
-                'pos_x'          => max(0, min(100, (int) ($b['pos_x'] ?? 50))),
-                'pos_y'          => max(0, min(100, (int) ($b['pos_y'] ?? 50))),
-                'zoom'           => max(50, min(200, (int) ($b['zoom'] ?? 100))),
-                'enquadramento'  => $enq,
-                'ordem'          => $idx,
-                'ativo'          => isset($b['ativo']) ? (bool) $b['ativo'] : true,
+                'id'                   => self::cleanId($b['id'] ?? ('banner-' . ($idx + 1))),
+                'titulo_interno'       => self::cleanText($b['titulo_interno'] ?? ('Banner ' . ($idx + 1)), 120),
+                'imagem_desktop'       => $imgDesktop,
+                'imagem_mobile'        => $imgMobile,
+                'alt'                  => self::cleanText($b['alt'] ?? 'Camisa personalizada', 160),
+                'pos_x'                => $posX,
+                'pos_y'                => $posY,
+                'zoom'                 => $zoom,
+                'enquadramento'        => $enq,
+                'pos_x_mobile'         => max(0, min(100, (int) ($b['pos_x_mobile'] ?? $posX))),
+                'pos_y_mobile'         => max(0, min(100, (int) ($b['pos_y_mobile'] ?? $posY))),
+                'zoom_mobile'          => max(50, min(200, (int) ($b['zoom_mobile'] ?? $zoom))),
+                'enquadramento_mobile' => $enqMobile,
+                'ordem'                => $idx,
+                'ativo'                => isset($b['ativo']) ? (bool) $b['ativo'] : true,
             ];
         }
         $hero['banners'] = $banners;

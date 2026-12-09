@@ -271,4 +271,38 @@ class LandingPageTest extends TestCase
             ->assertJsonPath('config.hero.titulo_destaque', '')
             ->assertJsonPath('config.hero.subtitulo', '');
     }
+
+    public function test_admin_salva_enquadramento_desktop_e_mobile_separados(): void
+    {
+        Sanctum::actingAs($this->admin());
+
+        $config = $this->getJson('/api/admin/landing-page')->json('draft_config');
+        $config['hero']['banners'][0]['enquadramento'] = 'contain';
+        $config['hero']['banners'][0]['pos_x'] = 40;
+        $config['hero']['banners'][0]['pos_y'] = 80;
+        $config['hero']['banners'][0]['zoom'] = 105;
+        $config['hero']['banners'][0]['enquadramento_mobile'] = 'cover';
+        $config['hero']['banners'][0]['pos_x_mobile'] = 65;
+        $config['hero']['banners'][0]['pos_y_mobile'] = 25;
+        $config['hero']['banners'][0]['zoom_mobile'] = 135;
+
+        $this->postJson('/api/admin/landing-page/publicar', ['config' => $config])
+            ->assertStatus(200)
+            ->assertJsonPath('published_config.hero.banners.0.enquadramento', 'contain')
+            ->assertJsonPath('published_config.hero.banners.0.pos_x', 40)
+            ->assertJsonPath('published_config.hero.banners.0.pos_y', 80)
+            ->assertJsonPath('published_config.hero.banners.0.zoom', 105)
+            ->assertJsonPath('published_config.hero.banners.0.enquadramento_mobile', 'cover')
+            ->assertJsonPath('published_config.hero.banners.0.pos_x_mobile', 65)
+            ->assertJsonPath('published_config.hero.banners.0.pos_y_mobile', 25)
+            ->assertJsonPath('published_config.hero.banners.0.zoom_mobile', 135);
+
+        $this->getJson('/api/publico/landing-page')
+            ->assertStatus(200)
+            ->assertJsonPath('config.hero.banners.0.enquadramento', 'contain')
+            ->assertJsonPath('config.hero.banners.0.enquadramento_mobile', 'cover')
+            ->assertJsonPath('config.hero.banners.0.pos_x_mobile', 65)
+            ->assertJsonPath('config.hero.banners.0.pos_y_mobile', 25)
+            ->assertJsonPath('config.hero.banners.0.zoom_mobile', 135);
+    }
 }

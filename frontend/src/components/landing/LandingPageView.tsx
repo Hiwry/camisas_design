@@ -324,7 +324,18 @@ export default function LandingPageView({
               const isActive = idx === slideIdx
               const desktopImg = resolveMediaUrl(banner.imagem_desktop || banner.imagem_mobile)
               const mobileImg = resolveMediaUrl(banner.imagem_mobile || banner.imagem_desktop)
-              const chosenSrc = isForceMobile ? mobileImg : desktopImg
+              const desktopStyle = {
+                objectFit: (banner.enquadramento === 'contain' ? 'contain' : 'cover') as 'contain' | 'cover',
+                objectPosition: `${banner.pos_x ?? 50}% ${banner.pos_y ?? 50}%`,
+                transform: `scale(${(banner.zoom ?? 100) / 100})`,
+              }
+              const mobileEnq = banner.enquadramento_mobile ?? banner.enquadramento
+              const mobileStyle = {
+                objectFit: (mobileEnq === 'contain' ? 'contain' : 'cover') as 'contain' | 'cover',
+                objectPosition: `${banner.pos_x_mobile ?? banner.pos_x ?? 50}% ${banner.pos_y_mobile ?? banner.pos_y ?? 50}%`,
+                transform: `scale(${(banner.zoom_mobile ?? banner.zoom ?? 100) / 100})`,
+              }
+              const altText = banner.alt || hero.titulo_destaque
 
               return (
                 <div
@@ -334,23 +345,44 @@ export default function LandingPageView({
                     isActive ? 'opacity-100 z-10' : 'opacity-0 z-0'
                   }`}
                 >
-                  <picture className="w-full h-full block">
-                    {banner.imagem_mobile && !isForceMobile && (
-                      <source media="(max-width: 639px)" srcSet={mobileImg} />
-                    )}
+                  {previewMode === 'mobile' ? (
                     <img
-                      src={chosenSrc}
-                      alt={banner.alt || hero.titulo_destaque}
+                      src={mobileImg}
+                      alt={altText}
                       loading={idx === 0 ? 'eager' : 'lazy'}
                       decoding="async"
                       className="w-full h-full transition-transform duration-500"
-                      style={{
-                        objectFit: banner.enquadramento === 'contain' ? 'contain' : 'cover',
-                        objectPosition: `${banner.pos_x ?? 50}% ${banner.pos_y ?? 50}%`,
-                        transform: `scale(${(banner.zoom ?? 100) / 100})`,
-                      }}
+                      style={mobileStyle}
                     />
-                  </picture>
+                  ) : previewMode === 'desktop' ? (
+                    <img
+                      src={desktopImg}
+                      alt={altText}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className="w-full h-full transition-transform duration-500"
+                      style={desktopStyle}
+                    />
+                  ) : (
+                    <>
+                      <img
+                        src={desktopImg}
+                        alt={altText}
+                        loading={idx === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        className="hidden sm:block w-full h-full transition-transform duration-500"
+                        style={desktopStyle}
+                      />
+                      <img
+                        src={mobileImg}
+                        alt={altText}
+                        loading={idx === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        className="block sm:hidden w-full h-full transition-transform duration-500"
+                        style={mobileStyle}
+                      />
+                    </>
+                  )}
                 </div>
               )
             })

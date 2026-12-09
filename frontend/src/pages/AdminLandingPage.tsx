@@ -9,6 +9,7 @@ import {
   ArrowUp,
   CheckCircle2,
   Clock,
+  Copy,
   ExternalLink,
   Eye,
   EyeOff,
@@ -18,6 +19,7 @@ import {
   Image as ImageIcon,
   Layers,
   Link2,
+  Monitor,
   Palette,
   Plus,
   RotateCcw,
@@ -25,6 +27,7 @@ import {
   Send,
   Settings,
   Sliders,
+  Smartphone,
   Sparkles,
   Trash2,
   Upload,
@@ -84,6 +87,7 @@ export default function AdminLandingPage() {
   const [previewOpen, setPreviewOpen] = useState(false)
   const [revisionsOpen, setRevisionsOpen] = useState(false)
   const [picker, setPicker] = useState<PickerTarget | null>(null)
+  const [bannerMode, setBannerMode] = useState<Record<string, 'desktop' | 'mobile'>>({})
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-landing-page'],
@@ -587,6 +591,10 @@ export default function AdminLandingPage() {
                     pos_y: 50,
                     zoom: 100,
                     enquadramento: 'cover',
+                    pos_x_mobile: 50,
+                    pos_y_mobile: 50,
+                    zoom_mobile: 100,
+                    enquadramento_mobile: 'cover',
                     ordem: config.hero.banners.length,
                     ativo: true,
                   }
@@ -605,9 +613,24 @@ export default function AdminLandingPage() {
 
             <div className="space-y-4">
               {config.hero.banners.map((banner, idx) => {
-                const previewSrc = resolveMediaUrl(
-                  banner.imagem_desktop || banner.imagem_mobile
-                )
+                const activeMode = bannerMode[banner.id] ?? 'desktop'
+                const isMobileEdit = activeMode === 'mobile'
+                const desktopSrc = resolveMediaUrl(banner.imagem_desktop || banner.imagem_mobile)
+                const mobileSrc = resolveMediaUrl(banner.imagem_mobile || banner.imagem_desktop)
+                const previewSrc = isMobileEdit ? mobileSrc : desktopSrc
+                const activeEnq = isMobileEdit
+                  ? (banner.enquadramento_mobile ?? banner.enquadramento)
+                  : banner.enquadramento
+                const activePosX = isMobileEdit
+                  ? (banner.pos_x_mobile ?? banner.pos_x)
+                  : banner.pos_x
+                const activePosY = isMobileEdit
+                  ? (banner.pos_y_mobile ?? banner.pos_y)
+                  : banner.pos_y
+                const activeZoom = isMobileEdit
+                  ? (banner.zoom_mobile ?? banner.zoom)
+                  : banner.zoom
+
                 return (
                   <div
                     key={banner.id}
@@ -617,18 +640,53 @@ export default function AdminLandingPage() {
                         : 'border-zinc-800/60 bg-zinc-950/60 opacity-75'
                     }`}
                   >
-                    {/* Preview do enquadramento */}
-                    <div className="lg:col-span-3 space-y-2">
-                      <div className="relative aspect-[16/10] rounded-xl bg-[#080808] border border-zinc-800 overflow-hidden flex items-center justify-center">
+                    {/* Preview do enquadramento (Desktop / Mobile) */}
+                    <div className="lg:col-span-3 space-y-2.5">
+                      <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-900 border border-zinc-800">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBannerMode((m) => ({ ...m, [banner.id]: 'desktop' }))
+                          }
+                          className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-bold transition-colors ${
+                            !isMobileEdit
+                              ? 'bg-[#FFC400] text-black'
+                              : 'text-zinc-400 hover:text-white'
+                          }`}
+                        >
+                          <Monitor className="w-3.5 h-3.5" />
+                          <span>Desktop</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBannerMode((m) => ({ ...m, [banner.id]: 'mobile' }))
+                          }
+                          className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-bold transition-colors ${
+                            isMobileEdit
+                              ? 'bg-[#FFC400] text-black'
+                              : 'text-zinc-400 hover:text-white'
+                          }`}
+                        >
+                          <Smartphone className="w-3.5 h-3.5" />
+                          <span>Mobile</span>
+                        </button>
+                      </div>
+
+                      <div
+                        className={`relative rounded-xl bg-[#080808] border border-zinc-800 overflow-hidden flex items-center justify-center mx-auto transition-all ${
+                          isMobileEdit ? 'w-full max-w-[190px] aspect-[10/9]' : 'w-full aspect-[16/10]'
+                        }`}
+                      >
                         {previewSrc ? (
                           <img
                             src={previewSrc}
                             alt={banner.alt || 'Preview banner'}
                             className="w-full h-full transition-all"
                             style={{
-                              objectFit: banner.enquadramento,
-                              objectPosition: `${banner.pos_x}% ${banner.pos_y}%`,
-                              transform: `scale(${banner.zoom / 100})`,
+                              objectFit: activeEnq,
+                              objectPosition: `${activePosX}% ${activePosY}%`,
+                              transform: `scale(${activeZoom / 100})`,
                             }}
                           />
                         ) : (
@@ -637,9 +695,15 @@ export default function AdminLandingPage() {
                           </span>
                         )}
                         <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/80 text-[10px] font-bold text-[#FFC400] border border-[#FFC400]/30">
-                          Slide #{idx + 1}
+                          Slide #{idx + 1} · {isMobileEdit ? 'Mobile' : 'Desktop'}
                         </span>
                       </div>
+
+                      {isMobileEdit && !banner.imagem_mobile && banner.imagem_desktop && (
+                        <p className="text-[10px] text-zinc-500 text-center">
+                          Usando imagem desktop no mobile (enquadramento próprio abaixo).
+                        </p>
+                      )}
                     </div>
 
                     {/* Controles */}
@@ -881,99 +945,184 @@ export default function AdminLandingPage() {
                         </div>
                       </div>
 
-                      {/* Posicionamento e Enquadramento */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                        <div>
-                          <label className="label">Enquadramento</label>
-                          <select
-                            className="input py-1.5 text-xs"
-                            value={banner.enquadramento}
-                            onChange={(e) => {
-                              const val = e.target.value as 'contain' | 'cover'
-                              updateConfig((p) => ({
-                                ...p,
-                                hero: {
-                                  ...p.hero,
-                                  banners: p.hero.banners.map((b, i) =>
-                                    i === idx ? { ...b, enquadramento: val } : b
-                                  ),
-                                },
-                              }))
-                            }}
-                          >
-                            <option value="contain">Inteira (contain)</option>
-                            <option value="cover">Preencher (cover)</option>
-                          </select>
+                      {/* Posicionamento e Enquadramento (separado por Desktop e Mobile) */}
+                      <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-3 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                              Ajustes — {isMobileEdit ? 'Versão Mobile' : 'Versão Desktop'}
+                            </span>
+                            <div className="inline-flex rounded-lg bg-zinc-900 border border-zinc-800 p-0.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setBannerMode((m) => ({ ...m, [banner.id]: 'desktop' }))
+                                }
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                                  !isMobileEdit
+                                    ? 'bg-[#FFC400] text-black'
+                                    : 'text-zinc-400 hover:text-white'
+                                }`}
+                              >
+                                <Monitor className="w-3 h-3" />
+                                <span>Desktop</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setBannerMode((m) => ({ ...m, [banner.id]: 'mobile' }))
+                                }
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                                  isMobileEdit
+                                    ? 'bg-[#FFC400] text-black'
+                                    : 'text-zinc-400 hover:text-white'
+                                }`}
+                              >
+                                <Smartphone className="w-3 h-3" />
+                                <span>Mobile</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {isMobileEdit && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateConfig((p) => ({
+                                  ...p,
+                                  hero: {
+                                    ...p.hero,
+                                    banners: p.hero.banners.map((b, i) =>
+                                      i === idx
+                                        ? {
+                                            ...b,
+                                            enquadramento_mobile: b.enquadramento,
+                                            pos_x_mobile: b.pos_x,
+                                            pos_y_mobile: b.pos_y,
+                                            zoom_mobile: b.zoom,
+                                          }
+                                        : b
+                                    ),
+                                  },
+                                }))
+                              }
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400 hover:text-[#FFC400] transition-colors"
+                            >
+                              <Copy className="w-3 h-3" />
+                              <span>Copiar do Desktop</span>
+                            </button>
+                          )}
                         </div>
 
-                        <div>
-                          <label className="label">Posição X ({banner.pos_x}%)</label>
-                          <input
-                            type="range"
-                            min={0}
-                            max={100}
-                            value={banner.pos_x}
-                            onChange={(e) => {
-                              const val = Number(e.target.value)
-                              updateConfig((p) => ({
-                                ...p,
-                                hero: {
-                                  ...p.hero,
-                                  banners: p.hero.banners.map((b, i) =>
-                                    i === idx ? { ...b, pos_x: val } : b
-                                  ),
-                                },
-                              }))
-                            }}
-                            className="w-full accent-[#FFC400] mt-2"
-                          />
-                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                          <div>
+                            <label className="label">Enquadramento</label>
+                            <select
+                              className="input py-1.5 text-xs"
+                              value={activeEnq}
+                              onChange={(e) => {
+                                const val = e.target.value as 'contain' | 'cover'
+                                updateConfig((p) => ({
+                                  ...p,
+                                  hero: {
+                                    ...p.hero,
+                                    banners: p.hero.banners.map((b, i) =>
+                                      i === idx
+                                        ? isMobileEdit
+                                          ? { ...b, enquadramento_mobile: val }
+                                          : { ...b, enquadramento: val }
+                                        : b
+                                    ),
+                                  },
+                                }))
+                              }}
+                            >
+                              <option value="contain">Inteira (contain)</option>
+                              <option value="cover">Preencher (cover)</option>
+                            </select>
+                          </div>
 
-                        <div>
-                          <label className="label">Posição Y ({banner.pos_y}%)</label>
-                          <input
-                            type="range"
-                            min={0}
-                            max={100}
-                            value={banner.pos_y}
-                            onChange={(e) => {
-                              const val = Number(e.target.value)
-                              updateConfig((p) => ({
-                                ...p,
-                                hero: {
-                                  ...p.hero,
-                                  banners: p.hero.banners.map((b, i) =>
-                                    i === idx ? { ...b, pos_y: val } : b
-                                  ),
-                                },
-                              }))
-                            }}
-                            className="w-full accent-[#FFC400] mt-2"
-                          />
-                        </div>
+                          <div>
+                            <label className="label">Posição X ({activePosX}%)</label>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={activePosX}
+                              onChange={(e) => {
+                                const val = Number(e.target.value)
+                                updateConfig((p) => ({
+                                  ...p,
+                                  hero: {
+                                    ...p.hero,
+                                    banners: p.hero.banners.map((b, i) =>
+                                      i === idx
+                                        ? isMobileEdit
+                                          ? { ...b, pos_x_mobile: val }
+                                          : { ...b, pos_x: val }
+                                        : b
+                                    ),
+                                  },
+                                }))
+                              }}
+                              className="w-full accent-[#FFC400] mt-2"
+                            />
+                          </div>
 
-                        <div>
-                          <label className="label">Zoom ({banner.zoom}%)</label>
-                          <input
-                            type="range"
-                            min={60}
-                            max={180}
-                            step={5}
-                            value={banner.zoom}
-                            onChange={(e) => {
-                              const val = Number(e.target.value)
-                              updateConfig((p) => ({
-                                ...p,
-                                hero: {
-                                  ...p.hero,
-                                  banners: p.hero.banners.map((b, i) =>
-                                    i === idx ? { ...b, zoom: val } : b
-                                  ),
-                                },
-                              }))
-                            }}
-                            className="w-full accent-[#FFC400] mt-2"
-                          />
+                          <div>
+                            <label className="label">Posição Y ({activePosY}%)</label>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={activePosY}
+                              onChange={(e) => {
+                                const val = Number(e.target.value)
+                                updateConfig((p) => ({
+                                  ...p,
+                                  hero: {
+                                    ...p.hero,
+                                    banners: p.hero.banners.map((b, i) =>
+                                      i === idx
+                                        ? isMobileEdit
+                                          ? { ...b, pos_y_mobile: val }
+                                          : { ...b, pos_y: val }
+                                        : b
+                                    ),
+                                  },
+                                }))
+                              }}
+                              className="w-full accent-[#FFC400] mt-2"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="label">Zoom ({activeZoom}%)</label>
+                            <input
+                              type="range"
+                              min={60}
+                              max={180}
+                              step={5}
+                              value={activeZoom}
+                              onChange={(e) => {
+                                const val = Number(e.target.value)
+                                updateConfig((p) => ({
+                                  ...p,
+                                  hero: {
+                                    ...p.hero,
+                                    banners: p.hero.banners.map((b, i) =>
+                                      i === idx
+                                        ? isMobileEdit
+                                          ? { ...b, zoom_mobile: val }
+                                          : { ...b, zoom: val }
+                                        : b
+                                    ),
+                                  },
+                                }))
+                              }}
+                              className="w-full accent-[#FFC400] mt-2"
+                            />
+                          </div>
                         </div>
                       </div>
 

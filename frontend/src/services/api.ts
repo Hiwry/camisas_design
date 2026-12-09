@@ -690,6 +690,10 @@ export interface LandingBanner {
   pos_y: number
   zoom: number
   enquadramento: 'contain' | 'cover'
+  pos_x_mobile?: number
+  pos_y_mobile?: number
+  zoom_mobile?: number
+  enquadramento_mobile?: 'contain' | 'cover'
   ordem: number
   ativo: boolean
 }
