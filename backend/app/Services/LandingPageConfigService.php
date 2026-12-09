@@ -210,8 +210,8 @@ class LandingPageConfigService
 
         // Hero
         $hero = $base['hero'];
-        $hero['titulo_linha_1']         = self::cleanText($hero['titulo_linha_1'] ?? 'Sua ideia.', 120);
-        $hero['titulo_destaque']        = self::cleanText($hero['titulo_destaque'] ?? 'Sua camisa.', 120);
+        $hero['titulo_linha_1']         = self::cleanText($hero['titulo_linha_1'] ?? '', 120);
+        $hero['titulo_destaque']        = self::cleanText($hero['titulo_destaque'] ?? '', 120);
         $hero['subtitulo']              = self::cleanText($hero['subtitulo'] ?? '', 240);
         $hero['carrossel_ativo']        = (bool) ($hero['carrossel_ativo'] ?? false);
         $hero['carrossel_intervalo_ms'] = max(2000, min(15000, (int) ($hero['carrossel_intervalo_ms'] ?? 5000)));

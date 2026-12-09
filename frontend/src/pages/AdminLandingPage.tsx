@@ -103,8 +103,11 @@ export default function AdminLandingPage() {
 
   const saveDraftMutation = useMutation({
     mutationFn: (cfg: LandingConfig) => landingPageService.salvarRascunho(cfg),
-    onSuccess: () => {
+    onSuccess: (res) => {
       toast.success('Rascunho salvo com sucesso!')
+      if (res?.draft_config) {
+        setConfig(res.draft_config)
+      }
       setDirtyLocal(false)
       qc.invalidateQueries({ queryKey: ['admin-landing-page'] })
     },
@@ -118,8 +121,11 @@ export default function AdminLandingPage() {
 
   const publishMutation = useMutation({
     mutationFn: (cfg: LandingConfig) => landingPageService.publicar(cfg),
-    onSuccess: () => {
+    onSuccess: (res) => {
       toast.success('Alterações publicadas no site ao vivo!')
+      if (res?.draft_config) {
+        setConfig(res.draft_config)
+      }
       setDirtyLocal(false)
       qc.invalidateQueries({ queryKey: ['admin-landing-page'] })
       qc.invalidateQueries({ queryKey: ['publico-landing-page'] })
@@ -429,10 +435,31 @@ export default function AdminLandingPage() {
           {/* Textos e Carrossel */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-7 rounded-2xl border border-zinc-800 bg-[#121215] p-5 space-y-4">
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-[#FFC400]" />
-                Textos do Banner Principal
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                  <Sliders className="w-4 h-4 text-[#FFC400]" />
+                  Textos do Banner Principal
+                </h2>
+                {(config.hero.titulo_linha_1 || config.hero.titulo_destaque || config.hero.subtitulo) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateConfig((p) => ({
+                        ...p,
+                        hero: {
+                          ...p.hero,
+                          titulo_linha_1: '',
+                          titulo_destaque: '',
+                          subtitulo: '',
+                        },
+                      }))
+                    }
+                    className="text-[11px] font-semibold text-zinc-400 hover:text-red-400 transition-colors"
+                  >
+                    Remover textos
+                  </button>
+                )}
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -440,7 +467,8 @@ export default function AdminLandingPage() {
                   <input
                     type="text"
                     className="input"
-                    value={config.hero.titulo_linha_1}
+                    placeholder="Deixe vazio para ocultar"
+                    value={config.hero.titulo_linha_1 ?? ''}
                     onChange={(e) =>
                       updateConfig((p) => ({
                         ...p,
@@ -454,7 +482,8 @@ export default function AdminLandingPage() {
                   <input
                     type="text"
                     className="input"
-                    value={config.hero.titulo_destaque}
+                    placeholder="Deixe vazio para ocultar"
+                    value={config.hero.titulo_destaque ?? ''}
                     onChange={(e) =>
                       updateConfig((p) => ({
                         ...p,
@@ -470,7 +499,8 @@ export default function AdminLandingPage() {
                 <input
                   type="text"
                   className="input"
-                  value={config.hero.subtitulo}
+                  placeholder="Deixe vazio para ocultar"
+                  value={config.hero.subtitulo ?? ''}
                   onChange={(e) =>
                     updateConfig((p) => ({
                       ...p,

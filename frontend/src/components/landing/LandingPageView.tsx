@@ -414,33 +414,43 @@ export default function LandingPageView({
         </header>
 
         {/* 2. TEXTOS DO BANNER PRINCIPAL (Independentes sobre a esquerda) */}
-        <div className="relative z-20 flex-1 flex items-center px-3 sm:px-6 pt-2 sm:pt-4">
-          <div className="max-w-5xl mx-auto w-full">
-            <div className="max-w-[58%] sm:max-w-lg text-left space-y-2.5 sm:space-y-4">
-              <h1 className="font-display font-black italic tracking-tight leading-[1.03] text-[22px] min-[375px]:text-[26px] min-[440px]:text-[32px] sm:text-5xl lg:text-[60px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]">
-                <span className="block" style={{ color: textColor }}>
-                  {hero.titulo_linha_1}
-                </span>
-                <span className="inline-block relative mt-0.5" style={{ color: primary }}>
-                  {hero.titulo_destaque}
-                  {/* Traço esportivo sublinhado */}
-                  <span
-                    className="block h-[3px] sm:h-[5px] w-[96%] mt-1 rounded-full -skew-x-12"
-                    style={{
-                      background: `linear-gradient(90deg, ${primary} 0%, ${primary}CC 70%, transparent 100%)`,
-                    }}
-                  />
-                </span>
-              </h1>
+        {(hero.titulo_linha_1 || hero.titulo_destaque || hero.subtitulo) ? (
+          <div className="relative z-20 flex-1 flex items-center px-3 sm:px-6 pt-2 sm:pt-4">
+            <div className="max-w-5xl mx-auto w-full">
+              <div className="max-w-[58%] sm:max-w-lg text-left space-y-2.5 sm:space-y-4">
+                {(hero.titulo_linha_1 || hero.titulo_destaque) && (
+                  <h1 className="font-display font-black italic tracking-tight leading-[1.03] text-[22px] min-[375px]:text-[26px] min-[440px]:text-[32px] sm:text-5xl lg:text-[60px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]">
+                    {hero.titulo_linha_1 && (
+                      <span className="block" style={{ color: textColor }}>
+                        {hero.titulo_linha_1}
+                      </span>
+                    )}
+                    {hero.titulo_destaque && (
+                      <span className="inline-block relative mt-0.5" style={{ color: primary }}>
+                        {hero.titulo_destaque}
+                        {/* Traço esportivo sublinhado */}
+                        <span
+                          className="block h-[3px] sm:h-[5px] w-[96%] mt-1 rounded-full -skew-x-12"
+                          style={{
+                            background: `linear-gradient(90deg, ${primary} 0%, ${primary}CC 70%, transparent 100%)`,
+                          }}
+                        />
+                      </span>
+                    )}
+                  </h1>
+                )}
 
-              {hero.subtitulo && (
-                <p className="text-[11px] min-[375px]:text-[13px] sm:text-lg lg:text-xl font-medium text-zinc-100 max-w-[220px] sm:max-w-md leading-snug drop-shadow-[0_1px_8px_rgba(0,0,0,0.8)]">
-                  {hero.subtitulo}
-                </p>
-              )}
+                {hero.subtitulo && (
+                  <p className="text-[11px] min-[375px]:text-[13px] sm:text-lg lg:text-xl font-medium text-zinc-100 max-w-[220px] sm:max-w-md leading-snug drop-shadow-[0_1px_8px_rgba(0,0,0,0.8)]">
+                    {hero.subtitulo}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex-1" />
+        )}
 
         {/* Controles do Carrossel quando houver mais de 1 banner ativo */}
         {activeBanners.length > 1 && (

@@ -243,4 +243,32 @@ class LandingPageTest extends TestCase
             $htmlResponse->assertSee('Descrição personalizada SEO.', false);
         }
     }
+
+    public function test_admin_pode_remover_textos_do_banner_principal(): void
+    {
+        Sanctum::actingAs($this->admin());
+
+        $config = $this->getJson('/api/admin/landing-page')->json('draft_config');
+        $config['hero']['titulo_linha_1'] = '';
+        $config['hero']['titulo_destaque'] = '';
+        $config['hero']['subtitulo'] = '';
+
+        $this->putJson('/api/admin/landing-page/rascunho', ['config' => $config])
+            ->assertStatus(200)
+            ->assertJsonPath('draft_config.hero.titulo_linha_1', '')
+            ->assertJsonPath('draft_config.hero.titulo_destaque', '')
+            ->assertJsonPath('draft_config.hero.subtitulo', '');
+
+        $this->postJson('/api/admin/landing-page/publicar', ['config' => $config])
+            ->assertStatus(200)
+            ->assertJsonPath('published_config.hero.titulo_linha_1', '')
+            ->assertJsonPath('published_config.hero.titulo_destaque', '')
+            ->assertJsonPath('published_config.hero.subtitulo', '');
+
+        $this->getJson('/api/publico/landing-page')
+            ->assertStatus(200)
+            ->assertJsonPath('config.hero.titulo_linha_1', '')
+            ->assertJsonPath('config.hero.titulo_destaque', '')
+            ->assertJsonPath('config.hero.subtitulo', '');
+    }
 }
