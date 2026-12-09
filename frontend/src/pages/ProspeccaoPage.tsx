@@ -886,11 +886,12 @@ function Ajustes({ config }: { config: ProspeccaoConfig }) {
   const qc = useQueryClient()
   const [f, setF] = useState<ProspeccaoConfig>(config)
 
-  const { data: st } = useQuery({ queryKey: ['prosp-wa'], queryFn: prospeccaoService.waStatus, refetchInterval: 5000 })
-  const { data: qr, refetch: gerarQr, isFetching } = useQuery({
+  const { data: st, refetch: refetchSt } = useQuery({ queryKey: ['prosp-wa'], queryFn: prospeccaoService.waStatus, refetchInterval: 5000 })
+  const { data: qr, error: qrErr, refetch: gerarQr, isFetching } = useQuery({
     queryKey: ['prosp-qr'], queryFn: prospeccaoService.waQrcode,
-    enabled: st?.configurado === true && !st?.conectado, refetchOnWindowFocus: false, retry: 1,
+    enabled: st?.configurado === true && !st?.conectado && !st?.erro, refetchOnWindowFocus: false, retry: 1,
   })
+  const qrErroMsg = st?.erro ?? erro(qrErr, '')
 
   const salvar = useMutation({
     mutationFn: () => prospeccaoService.config({
@@ -955,8 +956,9 @@ function Ajustes({ config }: { config: ProspeccaoConfig }) {
         {st?.configurado && !st?.conectado && (
           <div className="text-center space-y-2">
             {qr?.base64 ? <img src={qr.base64} alt="QR Code" className="mx-auto w-52 h-52 bg-white p-2 rounded-lg" />
+              : qrErroMsg ? <div className="text-xs text-amber-400 py-4">{qrErroMsg}</div>
               : <div className="text-xs text-zinc-500 py-6">{isFetching ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Clique para gerar o QR Code.'}</div>}
-            <button onClick={() => gerarQr()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: '#E7B32C', color: '#0B0B0C' }}>
+            <button onClick={async () => { const r = await refetchSt(); if (!r.data?.erro && !r.data?.conectado) gerarQr() }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: '#E7B32C', color: '#0B0B0C' }}>
               <QrCode className="w-3.5 h-3.5" /> {qr?.base64 ? 'Atualizar QR' : 'Gerar QR Code'}
             </button>
             <p className="text-[11px] text-zinc-600">WhatsApp no celular do chip de prospecção → Aparelhos conectados → Conectar.</p>

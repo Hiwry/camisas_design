@@ -421,6 +421,7 @@ class ProspeccaoController extends Controller
         return response()->json([
             'configurado' => true, 'state' => $s['state'], 'perfil' => $s['perfil'],
             'instance' => $s['instance'], 'conectado' => $s['state'] === 'open',
+            'erro' => $s['erro'] ?? null,
         ]);
     }
 
@@ -433,14 +434,20 @@ class ProspeccaoController extends Controller
         try {
             $qr = $wa->obterQrCode();
             if (!$qr['base64']) {
-                if (($wa->status()['state'] ?? '') === 'open') {
+                $s = $wa->status();
+                if (($s['state'] ?? '') === 'open') {
                     return response()->json(['conectado' => true, 'state' => 'open']);
                 }
-                return response()->json(['message' => 'Não foi possível gerar o QR Code.'], 502);
+                Log::warning('Prospecção QR Code retornou vazio da Evolution API.', [
+                    'instance' => $s['instance'] ?? null,
+                    'state'    => $s['state'] ?? null,
+                ]);
+                return response()->json(['message' => $s['erro'] ?? 'Não foi possível gerar o QR Code na Evolution API.'], 502);
             }
             return response()->json(['base64' => $qr['base64'], 'conectado' => false]);
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'Erro ao conectar à Evolution API.'], 502);
+            Log::error('Prospecção QR Code erro: ' . $e->getMessage());
+            return response()->json(['message' => \App\Services\WhatsAppService::resumirErro($e)], 502);
         }
     }
 

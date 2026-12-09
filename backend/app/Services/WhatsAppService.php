@@ -57,26 +57,111 @@ class WhatsAppService
     /** Cria a instância se não existir e retorna o QR code em base64 */
     public function obterQrCode(): array
     {
-        // Tenta criar a instância (idempotente — se já existe, ignora o erro)
-        // Em Evolution API v2, 'token' define o apikey da instância.
-        // Usando o mesmo key global garante que chamadas subsequentes funcionem.
+        // Tenta criar a instância (idempotente — se já existe, segue para /instance/connect)
+        // Em Evolution API v2, 'token' define o apikey da instância e 'create' já pode devolver o QR.
         try {
-            $this->requisicao('POST', '/instance/create', [
+            $criada = $this->requisicao('POST', '/instance/create', [
                 'instanceName' => $this->instance,
                 'token'        => $this->apiKey,
                 'qrcode'       => true,
                 'integration'  => 'WHATSAPP-BAILEYS',
             ]);
-        } catch (\Exception $e) {
-            // Instância já existe — OK
+
+            $qr = $this->extrairQrCode($criada);
+            if ($qr['base64']) {
+                return $qr;
+            }
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            if (str_contains($e->getMessage(), '[401]')) {
+                throw $e;
+            }
+            // Instância provavelmente já existe — OK
         }
 
         $res = $this->requisicao('GET', "/instance/connect/{$this->instance}");
+        $qr  = $this->extrairQrCode($res);
+        if ($qr['base64']) {
+            return $qr;
+        }
+
+        // Instância pode estar conectada ou presa em 'connecting' retornando {"count": 0}
+        $estado = $this->status();
+        if (($estado['state'] ?? '') === 'open') {
+            return ['base64' => null, 'code' => null];
+        }
+
+        Log::warning("WhatsApp QR Code vazio em /instance/connect/{$this->instance}, tentando reiniciar instância.", [
+            'state'    => $estado['state'] ?? null,
+            'resposta' => $res,
+        ]);
+
+        try {
+            $this->requisicao('POST', "/instance/restart/{$this->instance}");
+            $res = $this->requisicao('GET', "/instance/connect/{$this->instance}");
+            $qr  = $this->extrairQrCode($res);
+            if ($qr['base64']) {
+                return $qr;
+            }
+        } catch (\Throwable $e) {
+            Log::warning("WhatsApp restart falhou para {$this->instance}: " . $e->getMessage());
+        }
+
+        // Último recurso para instância desconectada travada: recriar preservando o webhook
+        $webhookAtual = $this->obterWebhook();
+        try {
+            $this->requisicao('DELETE', "/instance/delete/{$this->instance}");
+        } catch (\Throwable $e) {
+            Log::warning("WhatsApp delete falhou para {$this->instance}: " . $e->getMessage());
+        }
+
+        $recriada = $this->requisicao('POST', '/instance/create', [
+            'instanceName' => $this->instance,
+            'token'        => $this->apiKey,
+            'qrcode'       => true,
+            'integration'  => 'WHATSAPP-BAILEYS',
+        ]);
+
+        $webhookUrl     = $webhookAtual['url'] ?? $webhookAtual['webhook']['url'] ?? null;
+        $webhookEnabled = (bool) ($webhookAtual['enabled'] ?? $webhookAtual['webhook']['enabled'] ?? false);
+        if ($webhookEnabled && is_string($webhookUrl) && $webhookUrl !== '') {
+            $this->configurarWebhook($webhookUrl);
+        }
+
+        $qr = $this->extrairQrCode($recriada);
+        if ($qr['base64']) {
+            return $qr;
+        }
+
+        $res = $this->requisicao('GET', "/instance/connect/{$this->instance}");
+        return $this->extrairQrCode($res);
+    }
+
+    private function extrairQrCode(array $res): array
+    {
+        $base64 = $res['base64'] ?? $res['qrcode']['base64'] ?? null;
+        $code   = $res['code']   ?? $res['qrcode']['code']   ?? null;
 
         return [
-            'base64' => $res['base64']  ?? $res['qrcode']['base64'] ?? null,
-            'code'   => $res['code']    ?? $res['qrcode']['code']   ?? null,
+            'base64' => is_string($base64) && $base64 !== '' ? $base64 : null,
+            'code'   => is_string($code) && $code !== '' ? $code : null,
         ];
+    }
+
+    public static function resumirErro(\Throwable $e): string
+    {
+        if ($e instanceof \Illuminate\Http\Client\ConnectionException) {
+            return 'Não foi possível conectar à Evolution API (serviço fora do ar ou URL inacessível).';
+        }
+        $msg = $e->getMessage();
+        if (str_contains($msg, '[401]')) {
+            return 'Chave da Evolution API (EVOLUTION_API_KEY) inválida ou não autorizada.';
+        }
+        if (str_contains($msg, '[404]')) {
+            return 'Endpoint ou instância não encontrada na Evolution API.';
+        }
+        return 'Erro ao comunicar com a Evolution API.';
     }
 
     /** Retorna o estado da conexão: open | connecting | close */
@@ -103,9 +188,14 @@ class WhatsAppService
                 'perfil'  => $perfil,
                 'instance' => $this->instance,
             ];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::warning('WhatsApp status error: ' . $e->getMessage());
-            return ['state' => 'close', 'perfil' => null, 'instance' => $this->instance];
+            return [
+                'state'    => 'close',
+                'perfil'   => null,
+                'instance' => $this->instance,
+                'erro'     => self::resumirErro($e),
+            ];
         }
     }
 
@@ -352,7 +442,8 @@ class WhatsAppService
             'body'       => $body,
         ]);
 
-        $req = Http::timeout(15)
+        $req = Http::connectTimeout(5)
+            ->timeout(15)
             ->withHeaders(['apikey' => $this->apiKey])
             ->asJson();
 

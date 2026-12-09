@@ -17,24 +17,29 @@ export default function WhatsAppPage() {
   const timerRef                    = useRef<ReturnType<typeof setInterval> | null>(null)
 
   /* ── Status — polling a cada 5s ── */
-  const { data: status } = useQuery({
+  const { data: status, refetch: refetchStatus } = useQuery({
     queryKey: ['whatsapp-status'],
     queryFn:  whatsappService.status,
     refetchInterval: 5000,
   })
 
-  /* ── QR Code — só busca quando desconectado ── */
-  const { data: qrData, isFetching: loadingQr, refetch: refetchQr } = useQuery({
+  /* ── QR Code — só busca quando desconectado e Evolution acessível ── */
+  const { data: qrData, error: qrError, isFetching: loadingQr, refetch: refetchQr } = useQuery({
     queryKey: ['whatsapp-qr'],
     queryFn:  whatsappService.qrcode,
-    enabled:  status?.configurado && !status?.conectado,
+    enabled:  Boolean(status?.configurado && !status?.conectado && !status?.erro),
     refetchOnWindowFocus: false,
     retry: 1,
   })
 
+  const qrErrorMsg =
+    status?.erro ??
+    (qrError as { response?: { data?: { message?: string } } } | null)?.response?.data?.message ??
+    null
+
   /* ── Countdown para refresh do QR ── */
   useEffect(() => {
-    if (!status?.configurado || status?.conectado) return
+    if (!status?.configurado || status?.conectado || !qrData?.base64) return
     setCountdown(QR_TTL)
     timerRef.current = setInterval(() => {
       setCountdown(prev => {
@@ -46,7 +51,7 @@ export default function WhatsAppPage() {
       })
     }, 1000)
     return () => { if (timerRef.current) clearInterval(timerRef.current) }
-  }, [status?.conectado, qrData])
+  }, [status?.configurado, status?.conectado, qrData?.base64, refetchQr])
 
   const desconectarMutation = useMutation({
     mutationFn: whatsappService.desconectar,
@@ -185,7 +190,13 @@ EVOLUTION_INSTANCE=camiseta-design`}</pre>
                 </div>
               )}
               <button
-                onClick={() => { setCountdown(QR_TTL); refetchQr() }}
+                onClick={async () => {
+                  setCountdown(QR_TTL)
+                  const st = await refetchStatus()
+                  if (!st.data?.erro && !st.data?.conectado) {
+                    refetchQr()
+                  }
+                }}
                 disabled={loadingQr}
                 className="btn-secondary text-xs py-1 px-2.5 gap-1"
               >
@@ -256,11 +267,23 @@ EVOLUTION_INSTANCE=camiseta-design`}</pre>
               <p className="text-sm text-emerald-400 font-semibold">Conectado!</p>
             </div>
           ) : (
-            <div className="flex flex-col items-center py-10 gap-3 text-zinc-600">
-              <AlertTriangle className="w-8 h-8 opacity-40" />
-              <p className="text-sm">Não foi possível gerar o QR Code.</p>
-              <p className="text-xs text-zinc-700">Verifique se a Evolution API está rodando em <code>{status?.instance ?? 'localhost:8080'}</code></p>
-              <button onClick={() => refetchQr()} className="btn-secondary text-xs gap-1.5 mt-1">
+            <div className="flex flex-col items-center py-10 gap-3 text-zinc-500 text-center">
+              <AlertTriangle className="w-8 h-8 text-amber-400/70" />
+              <p className="text-sm text-zinc-300">
+                {qrErrorMsg ?? 'Não foi possível gerar o QR Code.'}
+              </p>
+              <p className="text-xs text-zinc-600 max-w-md">
+                Instância: <code>{status?.instance ?? 'camiseta-design'}</code> — certifique-se de que o serviço da Evolution API está rodando e acessível pelo backend.
+              </p>
+              <button
+                onClick={async () => {
+                  const st = await refetchStatus()
+                  if (!st.data?.erro && !st.data?.conectado) {
+                    refetchQr()
+                  }
+                }}
+                className="btn-secondary text-xs gap-1.5 mt-1"
+              >
                 <RefreshCw className="w-3 h-3" /> Tentar novamente
               </button>
             </div>

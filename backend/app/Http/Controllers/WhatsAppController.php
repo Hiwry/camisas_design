@@ -52,6 +52,7 @@ class WhatsAppController extends Controller
             'perfil'      => $status['perfil'],
             'instance'    => $status['instance'],
             'conectado'   => $status['state'] === 'open',
+            'erro'        => $status['erro'] ?? null,
         ]);
     }
 
@@ -71,7 +72,14 @@ class WhatsAppController extends Controller
                 if ($status['state'] === 'open') {
                     return response()->json(['conectado' => true, 'state' => 'open']);
                 }
-                return response()->json(['message' => 'Não foi possível gerar o QR Code.'], 502);
+                Log::warning('WhatsApp QR Code retornou vazio da Evolution API.', [
+                    'instance' => $status['instance'] ?? null,
+                    'state'    => $status['state'] ?? null,
+                    'erro'     => $status['erro'] ?? null,
+                ]);
+                return response()->json([
+                    'message' => $status['erro'] ?? 'Não foi possível gerar o QR Code na Evolution API.',
+                ], 502);
             }
 
             return response()->json([
@@ -79,8 +87,9 @@ class WhatsAppController extends Controller
                 'code'      => $qr['code'],
                 'conectado' => false,
             ]);
-        } catch (\Exception $e) {
-            return response()->json(['message' => 'Erro ao conectar à Evolution API.'], 502);
+        } catch (\Throwable $e) {
+            Log::error('WhatsApp QR Code erro: ' . $e->getMessage());
+            return response()->json(['message' => WhatsAppService::resumirErro($e)], 502);
         }
     }
 
