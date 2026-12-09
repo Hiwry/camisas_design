@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="48%" r="55%">
+      <stop offset="0%" stop-color="#222226"/>
+      <stop offset="60%" stop-color="#0E0E11"/>
+      <stop offset="100%" stop-color="#080808"/>
+    </radialGradient>
+    <linearGradient id="shirtWhite" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#EBECEF"/>
+      <stop offset="100%" stop-color="#C8CCD4"/>
+    </linearGradient>
+    <linearGradient id="shirtShadow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9CA3AF" stop-opacity="0.35"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#6B7280" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFD84D"/>
+      <stop offset="100%" stop-color="#FFC400"/>
+    </linearGradient>
+    <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="22" stdDeviation="20" flood-color="#000000" flood-opacity="0.75"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="800" fill="url(#bgGlow)"/>
+  <ellipse cx="310" cy="685" rx="190" ry="26" fill="#000000" opacity="0.65"/>
+  <ellipse cx="520" cy="655" rx="165" ry="22" fill="#000000" opacity="0.55"/>
+
+  <!-- Camisa Traseira (à direita) -->
+  <g transform="translate(275, 115) scale(0.86)" filter="url(#dropShadow)" opacity="0.93">
+    <path d="M185 40 C220 55, 290 55, 325 40 L405 72 L475 185 L402 225 L370 165 L370 545 L140 545 L140 165 L108 225 L35 185 L105 72 Z" fill="url(#shirtWhite)"/>
+    <path d="M185 40 C220 55, 290 55, 325 40 L405 72 L475 185 L402 225 L370 165 L370 545 L140 545 L140 165 L108 225 L35 185 L105 72 Z" fill="url(#shirtShadow)"/>
+    <!-- Gola costas -->
+    <path d="M185 40 C220 58, 290 58, 325 40 C310 66, 200 66, 185 40 Z" fill="#D1D5DB"/>
+    <!-- Costuras -->
+    <path d="M140 165 Q162 122 145 78" stroke="#D1D5DB" stroke-width="2" fill="none"/>
+    <path d="M370 165 Q348 122 365 78" stroke="#D1D5DB" stroke-width="2" fill="none"/>
+    <!-- Aplicação sublimação localizada costas -->
+    <rect x="228" y="102" width="54" height="36" rx="6" fill="#111113"/>
+    <rect x="231" y="105" width="48" height="30" rx="4" stroke="#FFC400" stroke-width="2" fill="none"/>
+    <path d="M244 126 L244 114 L255 114 L255 126 M261 114 L267 120 L261 126" stroke="#FFC400" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Camisa Principal Frente (à esquerda) -->
+  <g transform="translate(80, 110)" filter="url(#dropShadow)">
+    <path d="M185 38 C215 86, 295 86, 325 38 L412 72 L492 195 L414 238 L376 172 L376 565 L134 565 L134 172 L96 238 L18 195 L98 72 Z" fill="url(#shirtWhite)"/>
+    <path d="M185 38 C215 86, 295 86, 325 38 L412 72 L492 195 L414 238 L376 172 L376 565 L134 565 L134 172 L96 238 L18 195 L98 72 Z" fill="url(#shirtShadow)"/>
+    <!-- Gola interna -->
+    <path d="M185 38 C218 56, 292 56, 325 38 C306 88, 204 88, 185 38 Z" fill="#1F2937"/>
+    <path d="M181 38 C214 94, 296 94, 329 38" stroke="#E5E7EB" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <path d="M185 38 C218 88, 292 88, 325 38" stroke="#D1D5DB" stroke-width="3" fill="none"/>
+    <!-- Dobras sutis de tecido -->
+    <path d="M182 260 Q200 390 178 550" stroke="#D1D5DB" stroke-width="3" opacity="0.5" fill="none"/>
+    <path d="M320 290 Q306 410 326 550" stroke="#D1D5DB" stroke-width="3" opacity="0.5" fill="none"/>
+    <!-- Costuras mangas/ombros -->
+    <path d="M134 172 Q158 120 135 76" stroke="#D1D5DB" stroke-width="2" fill="none"/>
+    <path d="M376 172 Q352 120 375 76" stroke="#D1D5DB" stroke-width="2" fill="none"/>
+    <!-- Punho barra -->
+    <line x1="136" y1="546" x2="374" y2="546" stroke="#D1D5DB" stroke-width="2" stroke-dasharray="4 3"/>
+
+    <!-- Estampa Sublimação Localizada no Peito (Escudo Camiseta Design) -->
+    <g transform="translate(274, 152)">
+      <rect x="0" y="0" width="66" height="50" rx="8" fill="#0F0F12" stroke="#FFC400" stroke-width="2.5"/>
+      <!-- Mini logo CD estilizada -->
+      <path d="M18 17 L24 12 L33 16 L42 12 L48 17 L44 24 L41 21 L41 37 L25 37 L25 21 L22 24 Z" fill="url(#goldAccent)" opacity="0.22"/>
+      <path d="M31 18 C22 18 18 22 18 27 C18 32 22 36 31 36" stroke="#FFC400" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M35 18 L41 18 C46 18 49 22 49 27 C49 32 46 36 41 36 L35 36 Z" stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round" fill="none"/>
+    </g>
+  </g>
+</svg>
+

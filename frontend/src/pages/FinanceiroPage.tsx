@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { Wallet, Package, FileText, TrendingDown, Plus, Trash2, Pencil, Loader2, Save, X, ExternalLink, CheckCircle2, Clock, Users, Copy, Download, MessageCircle } from 'lucide-react'
+import { Wallet, Package, FileText, TrendingDown, Plus, Trash2, Pencil, Loader2, Save, X, ExternalLink, CheckCircle2, Clock, Users, Copy, Download, MessageCircle, ArrowDownLeft, ArrowUpRight, ArrowLeftRight } from 'lucide-react'
 import { financeiroService, type OrigemFin } from '@/services/api'
 import { brl, fmtData, parseValor, textoCobranca, gerarPdfExtrato } from '@/lib/pdfOrcamento'
 import ClienteBusca, { type ClienteSug } from '@/components/ClienteBusca'
@@ -21,7 +21,7 @@ const ORIGEM_LABEL: Record<OrigemFin, string> = { pedidos: 'Pedidos normais', or
 const ORIGEM_COR: Record<OrigemFin, string> = { pedidos: '#60a5fa', orcamentos: '#E7B32C' }
 const VERDE = '#45DB92', VERMELHO = '#f87171', AMARELO = '#E7B32C', LARANJA = '#fb923c'
 
-type Aba = 'pedidos' | 'orcamentos' | 'saidas' | 'clientes'
+type Aba = 'pedidos' | 'orcamentos' | 'saidas' | 'clientes' | 'fluxo'
 interface Saida { id: number; descricao: string; categoria: string | null; valor: number; data: string; origem: OrigemFin; observacoes: string | null }
 
 const hoje = () => {
@@ -31,43 +31,68 @@ const hoje = () => {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const msgErro = (e: any, padrao: string) => e?.response?.data?.message || Object.values(e?.response?.data?.errors ?? {})[0]?.toString() || padrao
 
+function resolveAbaFromParam(param: string | null): Aba {
+  if (param === 'orcamentos') return 'orcamentos'
+  if (param === 'saidas' || param === 'pagar') return 'saidas'
+  if (param === 'clientes' || param === 'receber') return 'clientes'
+  if (param === 'fluxo') return 'fluxo'
+  return 'pedidos'
+}
+
 export default function FinanceiroPage() {
-  const [sp] = useSearchParams()
+  const [sp, setSp] = useSearchParams()
   const abaIni = sp.get('aba')
-  const [aba, setAba] = useState<Aba>(abaIni === 'orcamentos' || abaIni === 'saidas' || abaIni === 'clientes' ? abaIni : 'pedidos')
+  const [aba, setAba] = useState<Aba>(() => resolveAbaFromParam(abaIni))
   const [origemNova, setOrigemNova] = useState<OrigemFin>(sp.get('origem') === 'orcamentos' ? 'orcamentos' : 'pedidos')
 
+  useEffect(() => {
+    setAba(resolveAbaFromParam(sp.get('aba')))
+    if (sp.get('origem') === 'orcamentos') setOrigemNova('orcamentos')
+  }, [sp])
+
+  function selecionarAba(next: Aba) {
+    setAba(next)
+    const nextSp = new URLSearchParams(sp)
+    if (next === 'pedidos') nextSp.set('aba', 'visao')
+    else if (next === 'clientes') nextSp.set('aba', 'receber')
+    else if (next === 'saidas') nextSp.set('aba', 'pagar')
+    else nextSp.set('aba', next)
+    setSp(nextSp, { replace: true })
+  }
+
   const Tab = ({ id, icon: Icon, children, cor }: { id: Aba; icon: any; children: React.ReactNode; cor?: string }) => (
-    <button type="button" onClick={() => setAba(id)} className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold"
-      style={aba === id ? { background: cor ?? '#E7B32C', color: '#0B0B0C' } : { background: '#151516', color: '#a1a1aa', border: '1px solid #303034' }}>
+    <button type="button" onClick={() => selecionarAba(id)} className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors"
+      style={aba === id ? { background: cor ?? '#FFC400', color: '#080808' } : { background: '#171717', color: '#a1a1aa', border: '1px solid #262626' }}>
       <Icon className="w-4 h-4" /> {children}
     </button>
   )
 
   return (
-    <div className="p-4 md:p-6">
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: 'rgba(231,179,44,0.12)' }}>
-          <Wallet className="w-5 h-5" style={{ color: '#E7B32C' }} />
+    <div className="p-4 md:p-6 space-y-4">
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-[#171717] border border-[#262626]">
+          <Wallet className="w-4 h-4 text-[#FFC400]" />
         </div>
         <div>
-          <h1 className="text-lg font-bold text-white leading-tight">Financeiro</h1>
-          <p className="text-xs" style={{ color: '#909098' }}>Entradas, saídas e resultado: pedidos normais e pedidos de orçamento em dashboards separados.</p>
+          <h1 className="text-lg sm:text-xl font-bold text-white leading-tight">Financeiro</h1>
+          <p className="text-xs text-zinc-400">Visão financeira, contas a receber, contas a pagar e fluxo de caixa consolidado.</p>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-4">
-        <Tab id="pedidos" icon={Package} cor={ORIGEM_COR.pedidos}>Dashboard · Pedidos normais</Tab>
-        <Tab id="orcamentos" icon={FileText} cor={ORIGEM_COR.orcamentos}>Dashboard · Orçamentos</Tab>
-        <Tab id="saidas" icon={TrendingDown} cor={VERMELHO}>Saídas</Tab>
-        <Tab id="clientes" icon={Users} cor="#a78bfa">Cobrança por cliente</Tab>
+      <div className="flex flex-wrap gap-2 pb-1 border-b border-[#222226]">
+        <Tab id="pedidos" icon={Package} cor="#FFC400">Visão · Pedidos normais</Tab>
+        <Tab id="orcamentos" icon={FileText} cor="#FFC400">Visão · Orçamentos</Tab>
+        <Tab id="clientes" icon={ArrowDownLeft} cor="#FFC400">Contas a receber</Tab>
+        <Tab id="saidas" icon={ArrowUpRight} cor="#FFC400">Contas a pagar (Saídas)</Tab>
+        <Tab id="fluxo" icon={ArrowLeftRight} cor="#FFC400">Fluxo de caixa</Tab>
       </div>
 
-      {aba !== 'saidas' && aba !== 'clientes' && (
-        <DashboardFin key={aba} origem={aba} onNovaSaida={() => { setOrigemNova(aba); setAba('saidas') }} />
+      {(aba === 'pedidos' || aba === 'orcamentos') && (
+        <DashboardFin key={aba} origem={aba} onNovaSaida={() => { setOrigemNova(aba); selecionarAba('saidas') }} />
       )}
       {aba === 'saidas' && <SaidasTab origemInicial={origemNova} />}
       {aba === 'clientes' && <CobrancaCliente />}
+      {aba === 'fluxo' && <FluxoCaixaTab />}
     </div>
   )
 }
@@ -501,6 +526,104 @@ function CobrancaCliente() {
               </div>
             </section>
           )}
+        </>
+      )}
+    </div>
+  )
+}
+
+/* ───────────────────────── Fluxo de Caixa Consolidado ───────────────────────── */
+function FluxoCaixaTab() {
+  const [periodo, setPeriodo] = useState('6m')
+
+  const { data: dashPedidos, isLoading: l1 } = useQuery({
+    queryKey: ['fin-dashboard', 'pedidos', periodo],
+    queryFn: () => financeiroService.dashboard('pedidos', periodo),
+  })
+  const { data: dashOrc, isLoading: l2 } = useQuery({
+    queryKey: ['fin-dashboard', 'orcamentos', periodo],
+    queryFn: () => financeiroService.dashboard('orcamentos', periodo),
+  })
+
+  const loading = l1 || l2
+
+  const mesesConsolidados = useMemo(() => {
+    const mapa = new Map<string, { mes: string; faturado: number; recebido: number; saidas: number; saldo: number }>()
+    for (const m of dashPedidos?.meses ?? []) {
+      mapa.set(m.mes, {
+        mes: m.mes,
+        faturado: m.entradas,
+        recebido: m.recebido,
+        saidas: m.saidas,
+        saldo: m.recebido - m.saidas,
+      })
+    }
+    for (const m of dashOrc?.meses ?? []) {
+      const atual = mapa.get(m.mes) ?? { mes: m.mes, faturado: 0, recebido: 0, saidas: 0, saldo: 0 }
+      atual.faturado += m.entradas
+      atual.recebido += m.recebido
+      atual.saidas += m.saidas
+      atual.saldo = atual.recebido - atual.saidas
+      mapa.set(m.mes, atual)
+    }
+    return Array.from(mapa.values()).sort((a, b) => a.mes.localeCompare(b.mes))
+  }, [dashPedidos, dashOrc])
+
+  const totalRecebido = (dashPedidos?.resumo?.recebido ?? 0) + (dashOrc?.resumo?.recebido ?? 0)
+  const totalAReceber = (dashPedidos?.resumo?.a_receber ?? 0) + (dashOrc?.resumo?.a_receber ?? 0)
+  const totalSaidas = (dashPedidos?.resumo?.saidas ?? 0) + (dashOrc?.resumo?.saidas ?? 0)
+  const saldoCaixa = totalRecebido - totalSaidas
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-white">Fluxo de Caixa Consolidado</h2>
+          <p className="text-xs text-zinc-400">Soma real de entradas recebidas e saídas registradas (pedidos normais + orçamentos).</p>
+        </div>
+        <select className={fieldCls + ' !w-auto'} style={FIELD} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+          {PERIODOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </div>
+
+      {loading ? (
+        <div className="text-sm text-zinc-400"><Loader2 className="w-4 h-4 animate-spin inline mr-1" /> Carregando fluxo de caixa...</div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <Kpi label="Total Recebido" big={brl(totalRecebido)} cor={VERDE} sub="Entradas efetivas em caixa" />
+            <Kpi label="Total de Saídas" big={brl(totalSaidas)} cor={VERMELHO} sub="Despesas registradas" />
+            <Kpi label="Saldo Líquido em Caixa" big={brl(saldoCaixa)} cor={saldoCaixa >= 0 ? VERDE : VERMELHO} sub="Recebido − Saídas" />
+            <Kpi label="A Receber (Previsão)" big={brl(totalAReceber)} cor={AMARELO} sub="Valores em aberto de clientes" />
+          </div>
+
+          <section className="rounded-xl border p-4" style={CARD}>
+            <h3 className="text-xs font-bold uppercase tracking-wider mb-3 text-zinc-400">Evolução Mensal do Caixa</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[560px]">
+                <thead>
+                  <tr className="text-left text-xs text-zinc-400 border-b border-[#262626]">
+                    <th className="py-2 pr-3">Mês</th>
+                    <th className="py-2 pr-3 text-right">Faturado</th>
+                    <th className="py-2 pr-3 text-right">Recebido</th>
+                    <th className="py-2 pr-3 text-right">Saídas</th>
+                    <th className="py-2 text-right">Saldo do Mês</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mesesConsolidados.map((m) => (
+                    <tr key={m.mes} className="border-t border-[#222226]">
+                      <td className="py-2.5 pr-3 font-medium text-zinc-200">{m.mes}</td>
+                      <td className="py-2.5 pr-3 text-right text-zinc-300">{brl(m.faturado)}</td>
+                      <td className="py-2.5 pr-3 text-right font-semibold" style={{ color: VERDE }}>{brl(m.recebido)}</td>
+                      <td className="py-2.5 pr-3 text-right font-semibold" style={{ color: VERMELHO }}>−{brl(m.saidas)}</td>
+                      <td className="py-2.5 text-right font-bold" style={{ color: m.saldo >= 0 ? VERDE : VERMELHO }}>{brl(m.saldo)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </>
       )}
     </div>

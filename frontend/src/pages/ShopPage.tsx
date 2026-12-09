@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/store/authStore'
 import { shopService, ShopItem, ShopPedido } from '@/services/api'
@@ -65,12 +65,22 @@ const CATEGORIAS = [
   { id: 'urgencia', label: 'Prazos & Urgência', icone: Clock },
 ]
 
-export default function ShopPage() {
+export default function ShopPage({
+  embedded = false,
+  externalTab,
+}: {
+  embedded?: boolean
+  externalTab?: 'catalogo' | 'historico' | 'admin'
+} = {}) {
   const qc = useQueryClient()
   const { user, isAdmin } = useAuthStore()
   const isAdm = isAdmin()
 
-  const [abaAtiva, setAbaAtiva] = useState<'catalogo' | 'historico' | 'admin'>('catalogo')
+  const [abaAtiva, setAbaAtiva] = useState<'catalogo' | 'historico' | 'admin'>(externalTab ?? 'catalogo')
+
+  useEffect(() => {
+    if (externalTab) setAbaAtiva(externalTab)
+  }, [externalTab])
   const [categoriaFiltro, setCategoriaFiltro] = useState<string>('todos')
   const [itemSelecionado, setItemSelecionado] = useState<ShopItem | null>(null)
   const [filtroStatusAdmin, setFiltroStatusAdmin] = useState<string>('')
@@ -116,9 +126,10 @@ export default function ShopPage() {
       : itens.filter((i) => i.categoria === categoriaFiltro)
 
   return (
-    <div className="min-h-full p-3.5 sm:p-6 md:p-8 space-y-6 sm:space-y-8 max-w-7xl mx-auto">
+    <div className={embedded ? 'space-y-6' : 'min-h-full p-3.5 sm:p-6 md:p-8 space-y-6 sm:space-y-8 max-w-7xl mx-auto'}>
       {/* ── Topo: Header & Navegação de Abas ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-5 sm:pb-6 border-zinc-800">
+      {!embedded && (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-5 sm:pb-6 border-zinc-800">
         <div>
           <div className="flex items-center gap-2.5 mb-1.5">
             <div
@@ -194,6 +205,7 @@ export default function ShopPage() {
           )}
         </div>
       </div>
+      )}
 
       {/* ── Painel de Saldos e Status da Confecção ── */}
       {saldo && !isAdm && (

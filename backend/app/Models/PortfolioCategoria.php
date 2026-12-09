@@ -14,6 +14,7 @@ class PortfolioCategoria extends Model
     protected $fillable = [
         'nome',
         'slug',
+        'descricao',
         'tipo',
         'ordem',
         'ativo',
@@ -24,4 +25,3 @@ class PortfolioCategoria extends Model
         'ativo' => 'boolean',
     ];
 }
-

@@ -18,6 +18,7 @@ export interface User {
     creditos_ia?: number
     sla_horas?: number
     sla_expresso?: number
+    logo_url?: string | null
   } | null
 }
 

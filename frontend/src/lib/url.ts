@@ -11,6 +11,14 @@ export function resolveMediaUrl(url: string | undefined | null): string {
     return url
   }
 
+  // Assets estáticos servidos na raiz pública do frontend/backend (ex: /landing/..., /logo.svg, /favicon.png)
+  if (
+    /^\/(landing|portfolio|shop|assets)\//i.test(url) ||
+    /^\/(logo|favicon|apple-touch-icon|og-image)\b/i.test(url)
+  ) {
+    return url
+  }
+
   // URLs externas puras (ex: Cloudflare R2, AWS S3, Unsplash) que não sejam do storage local
   if (/^https?:\/\//i.test(url) && !url.includes('/storage/')) {
     return url

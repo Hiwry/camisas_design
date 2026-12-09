@@ -65,7 +65,7 @@ function toPayload(o: Registro) {
 }
 const msgErro = (e: any, padrao: string) => e?.response?.data?.message || Object.values(e?.response?.data?.errors ?? {})[0]?.toString() || padrao
 
-export default function OrcamentosPage() {
+export default function OrcamentosPage({ embedded = false }: { embedded?: boolean } = {}) {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const [aba, setAba] = useState<'dashboard' | 'lista' | 'editor'>('dashboard')
@@ -155,16 +155,18 @@ export default function OrcamentosPage() {
   )
 
   return (
-    <div className="p-4 md:p-6">
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: 'rgba(231,179,44,0.12)' }}>
-          <FileText className="w-5 h-5" style={{ color: '#E7B32C' }} />
+    <div className={embedded ? '' : 'p-4 md:p-6'}>
+      {!embedded && (
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: 'rgba(231,179,44,0.12)' }}>
+            <FileText className="w-5 h-5" style={{ color: '#E7B32C' }} />
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-white leading-tight">Orçamentos de Artes</h1>
+            <p className="text-xs" style={{ color: '#909098' }}>Monte o orçamento, envie ao cliente e converta em pedido quando for aprovado.</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-lg font-bold text-white leading-tight">Orçamentos de Artes</h1>
-          <p className="text-xs" style={{ color: '#909098' }}>Monte o orçamento, envie ao cliente e converta em pedido quando for aprovado.</p>
-        </div>
-      </div>
+      )}
 
       <div className="flex flex-wrap gap-2 mb-4">
         <Aba id="dashboard" icon={LayoutDashboard}>Dashboard</Aba>

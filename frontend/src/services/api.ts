@@ -387,8 +387,16 @@ export const shopService = {
 
 // ─── Portfólio / Catálogo de Trabalhos Realizados ──────────────────────────
 
+export type FundoPadraoPortfolio =
+  | 'studio_escuro'
+  | 'studio_grafite'
+  | 'neutro_claro'
+  | 'gradiente_dourado'
+  | 'preto_puro'
+
 export interface PortfolioItem {
   id: number
+  referencia?: string | null
   titulo: string
   categoria: string
   servico?: string
@@ -396,16 +404,31 @@ export interface PortfolioItem {
   descricao?: string
   imagem_principal: string
   galeria?: string[]
+  galeria_legendas?: string[]
   cliente?: string
   ano?: string
+  data_projeto?: string | null
   tecido?: string
   tecnica?: string
   cores?: string[]
   tags?: string[]
   destaque: boolean
+  destaque_catalogo?: boolean
   curtidas: number
+  visualizacoes?: number
   ordem: number
   ativo: boolean
+  exibir_portfolio?: boolean
+  exibir_catalogo?: boolean
+  permitir_arte_semelhante?: boolean
+  permitir_camisa_personalizada?: boolean
+  link_orcamento?: string | null
+  enquadramento?: 'contain' | 'cover'
+  pos_x?: number
+  pos_y?: number
+  zoom?: number
+  fundo_padrao?: FundoPadraoPortfolio
+  marca_dagua?: boolean
   created_at?: string
   updated_at?: string
 }
@@ -416,6 +439,7 @@ export interface PortfolioResposta {
     total: number
     destaques: number
     total_curtidas: number
+    has_real_views?: boolean
     categorias: Record<string, number>
     servicos?: Record<string, number>
   }
@@ -425,6 +449,7 @@ export interface PortfolioCategoriaItem {
   id: number
   nome: string
   slug: string
+  descricao?: string | null
   tipo: 'segmento' | 'servico'
   ordem: number
   ativo: boolean
@@ -439,6 +464,105 @@ export interface PortfolioCategoriasResposta {
   todas: PortfolioCategoriaItem[]
 }
 
+export interface PortfolioBannerConfig {
+  id: string
+  titulo_interno: string
+  imagem_desktop: string
+  imagem_mobile: string
+  alt: string
+  pos_x: number
+  pos_y: number
+  zoom: number
+  enquadramento: 'contain' | 'cover'
+  ordem: number
+  ativo: boolean
+}
+
+export interface PortfolioDiferencialConfig {
+  id: string
+  icone: string
+  texto: string
+  ordem: number
+  ativo: boolean
+}
+
+export interface PortfolioPageConfig {
+  geral: {
+    titulo_pagina: string
+    subtitulo_cabecalho: string
+    seo_titulo: string
+    seo_descricao: string
+    seo_imagem: string
+    whatsapp_numero: string
+    whatsapp_mensagem_geral: string
+    link_orcamento_geral: string
+    mostrar_nav_mobile: boolean
+  }
+  hero: {
+    badge_texto: string
+    titulo_linha_1: string
+    titulo_destaque: string
+    subtitulo: string
+    botao_primario_texto: string
+    botao_primario_link: string
+    botao_secundario_texto: string
+    botao_secundario_link: string
+    altura_desktop: 'compacto' | 'medio' | 'amplo'
+    altura_mobile: 'compacto' | 'medio' | 'amplo'
+    carrossel_ativo: boolean
+    carrossel_intervalo_ms: number
+    banners: PortfolioBannerConfig[]
+  }
+  diferenciais: PortfolioDiferencialConfig[]
+  galeria: {
+    titulo: string
+    subtitulo: string
+    colunas_mobile_padrao: 1 | 2
+    permitir_alternar_colunas_mobile: boolean
+  }
+  parceiras: {
+    ativo: boolean
+    badge: string
+    titulo_linha_1: string
+    titulo_destaque: string
+    descricao: string
+    imagem: string
+    imagem_alt: string
+    servicos: string[]
+    botao_texto: string
+    botao_link: string
+    whatsapp_mensagem: string
+  }
+}
+
+export interface PortfolioConfigPublicoResponse {
+  config: PortfolioPageConfig
+  brand_geral?: LandingConfig['geral']
+  links_config?: LandingConfig['links_config']
+  published_at: string | null
+}
+
+export interface PortfolioConfigAdminResponse {
+  draft_config: PortfolioPageConfig
+  published_config: PortfolioPageConfig
+  brand_geral?: LandingConfig['geral']
+  links_config?: LandingConfig['links_config']
+  published_at: string | null
+  draft_updated_at: string | null
+  has_unpublished_changes: boolean
+  midias: LandingMediaItem[]
+}
+
+export type PortfolioFlagCampo =
+  | 'destaque'
+  | 'destaque_catalogo'
+  | 'ativo'
+  | 'exibir_portfolio'
+  | 'exibir_catalogo'
+  | 'marca_dagua'
+  | 'permitir_arte_semelhante'
+  | 'permitir_camisa_personalizada'
+
 export const portfolioService = {
   listar: (params?: {
     categoria?: string
@@ -446,12 +570,16 @@ export const portfolioService = {
     busca?: string
     destaque_only?: boolean
     incluir_inativos?: boolean
+    escopo?: 'portfolio' | 'catalogo' | 'todos'
+    ordenacao?: 'recentes' | 'destaques' | 'visualizacoes'
   }): Promise<PortfolioResposta> =>
     api.get('/portfolio', { params }).then((r) => r.data),
   buscar: (id: number): Promise<PortfolioItem> =>
     api.get(`/portfolio/${id}`).then((r) => r.data),
   curtir: (id: number): Promise<{ success: boolean; curtidas: number }> =>
     api.post(`/portfolio/${id}/curtir`).then((r) => r.data),
+  visualizar: (id: number): Promise<{ success: boolean; visualizacoes: number }> =>
+    api.post(`/portfolio/${id}/visualizar`).then((r) => r.data),
   adminCriar: (data: FormData | Record<string, unknown>): Promise<PortfolioItem> =>
     api.post('/admin/portfolio', data, {
       headers: data instanceof FormData ? { 'Content-Type': 'multipart/form-data' } : {},
@@ -460,6 +588,16 @@ export const portfolioService = {
     api.post(`/admin/portfolio/${id}`, data, {
       headers: data instanceof FormData ? { 'Content-Type': 'multipart/form-data' } : {},
     }).then((r) => r.data),
+  adminDuplicar: (id: number): Promise<PortfolioItem> =>
+    api.post(`/admin/portfolio/${id}/duplicar`).then((r) => r.data),
+  adminImportarLote: (data: FormData): Promise<{ message: string; itens: PortfolioItem[] }> =>
+    api.post('/admin/portfolio/importar-lote', data, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then((r) => r.data),
+  adminReordenar: (itens: Array<{ id: number; ordem: number }>) =>
+    api.patch('/admin/portfolio/reordenar', { itens }).then((r) => r.data),
+  adminToggleFlag: (id: number, campo: PortfolioFlagCampo): Promise<{ success: boolean; campo: string; valor: boolean; item: PortfolioItem }> =>
+    api.patch(`/admin/portfolio/${id}/toggle-flag`, { campo }).then((r) => r.data),
   adminToggleDestaque: (id: number) =>
     api.patch(`/admin/portfolio/${id}/toggle-destaque`).then((r) => r.data),
   adminToggleAtivo: (id: number) =>
@@ -473,6 +611,7 @@ export const portfolioService = {
   adminCriarCategoria: (data: {
     nome: string
     slug?: string
+    descricao?: string
     tipo: 'segmento' | 'servico'
     ordem?: number
     ativo?: boolean
@@ -488,6 +627,18 @@ export const portfolioService = {
     forcar = false
   ): Promise<{ message: string }> =>
     api.delete(`/admin/portfolio-categorias/${id}`, { params: { forcar } }).then((r) => r.data),
+
+  // Configuração da Página Pública do Portfólio
+  publicoConfig: (): Promise<PortfolioConfigPublicoResponse> =>
+    api.get('/publico/portfolio-config').then((r) => r.data),
+  adminObterConfig: (): Promise<PortfolioConfigAdminResponse> =>
+    api.get('/admin/portfolio-config').then((r) => r.data),
+  adminSalvarConfigRascunho: (config: PortfolioPageConfig) =>
+    api.put('/admin/portfolio-config/rascunho', { config }).then((r) => r.data),
+  adminPublicarConfig: (config?: PortfolioPageConfig) =>
+    api.post('/admin/portfolio-config/publicar', config ? { config } : {}).then((r) => r.data),
+  adminRestaurarConfig: () =>
+    api.post('/admin/portfolio-config/restaurar').then((r) => r.data),
 }
 
 
@@ -526,3 +677,250 @@ export const acompanhamentoService = {
   atualizar: (id: number, data: Record<string, unknown>) => api.put(`/prospeccao/acompanhamentos/${id}`, data).then((r) => r.data),
   excluir: (id: number) => api.delete(`/prospeccao/acompanhamentos/${id}`).then((r) => r.data),
 }
+
+// ─── Landing Page CMS & Biblioteca de Mídias ────────────────────────────────
+
+export interface LandingBanner {
+  id: string
+  titulo_interno: string
+  imagem_desktop: string
+  imagem_mobile: string
+  alt: string
+  pos_x: number
+  pos_y: number
+  zoom: number
+  enquadramento: 'contain' | 'cover'
+  ordem: number
+  ativo: boolean
+}
+
+export interface LandingDiferencial {
+  id: string
+  icone: string
+  texto: string
+  ordem: number
+  ativo: boolean
+}
+
+export interface LandingLinkItem {
+  id: string
+  tipo: 'whatsapp' | 'instagram' | 'catalogo' | 'shopee' | 'custom'
+  titulo: string
+  descricao: string
+  url: string
+  icone: 'whatsapp' | 'instagram' | 'book' | 'bag' | 'link' | 'sparkles'
+  visivel: boolean
+  comportamento_sem_link: 'em_breve' | 'ocultar'
+  ordem: number
+}
+
+export interface LandingCategoria {
+  id: string
+  titulo: string
+  descricao: string
+  imagem: string
+  link: string
+  ordem: number
+  ativo: boolean
+}
+
+export interface LandingConfig {
+  geral: {
+    empresa_nome: string
+    empresa_subtitulo: string
+    logo_url: string
+    logo_tamanho_desktop: number
+    logo_tamanho_mobile: number
+    mostrar_texto_logo: boolean
+    favicon_url: string
+    cor_fundo: string
+    cor_primaria: string
+    cor_texto: string
+    cor_card: string
+    horario_atendimento: string
+    endereco_comercial: string
+    rodape_texto: string
+    rodape_direitos: string
+    seo_titulo: string
+    seo_descricao: string
+    seo_imagem: string
+  }
+  hero: {
+    titulo_linha_1: string
+    titulo_destaque: string
+    subtitulo: string
+    carrossel_ativo: boolean
+    carrossel_intervalo_ms: number
+    banners: LandingBanner[]
+  }
+  diferenciais: LandingDiferencial[]
+  links_config: {
+    whatsapp_numero: string
+    whatsapp_mensagem: string
+  }
+  links: LandingLinkItem[]
+  categorias: LandingCategoria[]
+}
+
+export interface LandingMediaItem {
+  id: number
+  titulo: string
+  filename: string
+  path: string
+  url: string
+  mime_type: string
+  extension: string
+  size_bytes: number
+  original_size_bytes: number | null
+  width: number | null
+  height: number | null
+  categoria: string
+  created_at: string
+}
+
+export interface LandingRevisionItem {
+  id: number
+  note: string | null
+  created_at: string
+  creator: string
+}
+
+export interface LandingAdminResponse {
+  draft_config: LandingConfig
+  published_config: LandingConfig
+  published_at: string | null
+  draft_updated_at: string | null
+  has_unpublished_changes: boolean
+  revisions: LandingRevisionItem[]
+  midias: LandingMediaItem[]
+}
+
+export const landingPageService = {
+  publico: (): Promise<{ config: LandingConfig; published_at: string | null; updated_at: string | null }> =>
+    api.get('/publico/landing-page').then((r) => r.data),
+
+  adminObter: (): Promise<LandingAdminResponse> =>
+    api.get('/admin/landing-page').then((r) => r.data),
+
+  salvarRascunho: (config: LandingConfig) =>
+    api.put('/admin/landing-page/rascunho', { config }).then((r) => r.data),
+
+  publicar: (config?: LandingConfig, note?: string) =>
+    api.post('/admin/landing-page/publicar', { config, note }).then((r) => r.data),
+
+  restaurarPublicada: (revisionId?: number) =>
+    api.post('/admin/landing-page/restaurar-publicada', revisionId ? { revision_id: revisionId } : {}).then((r) => r.data),
+
+  listarMidias: (categoria?: string): Promise<LandingMediaItem[]> =>
+    api.get('/admin/landing-page/midias', { params: categoria ? { categoria } : undefined }).then((r) => r.data),
+
+  uploadMidia: (arquivo: File, titulo?: string, categoria = 'geral'): Promise<LandingMediaItem> => {
+    const fd = new FormData()
+    fd.append('arquivo', arquivo)
+    if (titulo) fd.append('titulo', titulo)
+    fd.append('categoria', categoria)
+    return api.post('/admin/landing-page/midias', fd).then((r) => r.data)
+  },
+
+  substituirMidia: (id: number, arquivo: File, titulo?: string): Promise<LandingMediaItem> => {
+    const fd = new FormData()
+    fd.append('arquivo', arquivo)
+    if (titulo) fd.append('titulo', titulo)
+    return api.post(`/admin/landing-page/midias/${id}/substituir`, fd).then((r) => r.data)
+  },
+
+  excluirMidia: (id: number) =>
+    api.delete(`/admin/landing-page/midias/${id}`).then((r) => r.data),
+}
+
+// ─── Módulo Integrado de Pedidos, Orçamentos, Preços, Produção e Estoque ──
+
+export const clientesService = {
+  listar: (q?: string, params?: { completo?: boolean; tipo?: string }) =>
+    api.get('/clientes', {
+      params: {
+        ...(q ? { q } : {}),
+        ...(params?.completo ? { completo: 1 } : {}),
+        ...(params?.tipo ? { tipo: params.tipo } : {}),
+      },
+    }).then((r) => r.data),
+  criar: (data: Record<string, unknown>) =>
+    api.post('/clientes', data).then((r) => r.data),
+  atualizar: (id: number, data: Record<string, unknown>) =>
+    api.put(`/clientes/${id}`, data).then((r) => r.data),
+}
+
+export const tabelaPrecosService = {
+  listar: () => api.get('/tabela-precos').then((r) => r.data),
+  calcular: (payload: Record<string, unknown>) =>
+    api.post('/tabela-precos/calcular', payload).then((r) => r.data),
+  criarServico: (data: Record<string, unknown>) =>
+    api.post('/tabela-precos/servicos', data).then((r) => r.data),
+  atualizarServico: (id: number, data: Record<string, unknown>) =>
+    api.put(`/tabela-precos/servicos/${id}`, data).then((r) => r.data),
+  criarRegra: (data: Record<string, unknown>) =>
+    api.post('/tabela-precos/regras', data).then((r) => r.data),
+  atualizarRegra: (id: number, data: Record<string, unknown>) =>
+    api.put(`/tabela-precos/regras/${id}`, data).then((r) => r.data),
+  toggleRegra: (id: number) =>
+    api.patch(`/tabela-precos/regras/${id}/toggle`).then((r) => r.data),
+  excluirRegra: (id: number) =>
+    api.delete(`/tabela-precos/regras/${id}`).then((r) => r.data),
+  duplicarTabela: (data: { servico_id: number; publico_origem: string; publico_destino: string; ajuste_percentual?: number }) =>
+    api.post('/tabela-precos/duplicar', data).then((r) => r.data),
+}
+
+export const pedidoModuloService = {
+  indicadores: () => api.get('/pedidos/indicadores').then((r) => r.data),
+  buscarCompleto: (id: number) => api.get(`/pedidos/${id}/completo`).then((r) => r.data),
+  criarCompleto: (data: Record<string, unknown>) =>
+    api.post('/pedidos/completo', data).then((r) => r.data),
+  atualizarCompleto: (id: number, data: Record<string, unknown>) =>
+    api.put(`/pedidos/${id}/completo`, data).then((r) => r.data),
+  converterOrcamento: (id: number) =>
+    api.post(`/pedidos/${id}/converter-orcamento`).then((r) => r.data),
+  atualizarStatusOrcamento: (id: number, orcamento_status: string) =>
+    api.patch(`/pedidos/${id}/orcamento-status`, { orcamento_status }).then((r) => r.data),
+  duplicar: (id: number, tipo_registro: 'pedido' | 'orcamento' = 'orcamento') =>
+    api.post(`/pedidos/${id}/duplicar`, { tipo_registro }).then((r) => r.data),
+  registrarPagamento: (id: number, formData: FormData) =>
+    api.post(`/pedidos/${id}/pagamentos`, formData).then((r) => r.data),
+  removerPagamento: (pedidoId: number, pagamentoId: number) =>
+    api.delete(`/pedidos/${pedidoId}/pagamentos/${pagamentoId}`).then((r) => r.data),
+  atualizarArteStatus: (id: number, status_arte: string, responsavel?: string) =>
+    api.patch(`/pedidos/${id}/arte-status`, { status_arte, responsavel }).then((r) => r.data),
+  interpretarListaIa: (texto: string) =>
+    api.post('/pedidos/interpretar-lista-ia', { texto }, { timeout: 30000 }).then((r) => r.data),
+}
+
+export const producaoService = {
+  avancarEtapa: (pedidoId: number, data: { etapa: string; etapa_label?: string; observacao?: string; forcar_finalizacao_excecao?: boolean; motivo_excecao?: string }) =>
+    api.post(`/pedidos/${pedidoId}/producao/avancar`, data).then((r) => r.data),
+  atualizarFluxo: (pedidoId: number, fluxo_producao: Array<{ codigo: string; label: string }>) =>
+    api.put(`/pedidos/${pedidoId}/producao/fluxo`, { fluxo_producao }).then((r) => r.data),
+  salvarConferencia: (pedidoId: number, itens: Array<Record<string, unknown>>) =>
+    api.post(`/pedidos/${pedidoId}/conferencia`, { itens }).then((r) => r.data),
+  listarCostureiras: () => api.get('/costureiras').then((r) => r.data),
+  criarCostureira: (data: Record<string, unknown>) => api.post('/costureiras', data).then((r) => r.data),
+  atualizarCostureira: (id: number, data: Record<string, unknown>) => api.put(`/costureiras/${id}`, data).then((r) => r.data),
+  listarCosturas: () => api.get('/costuras').then((r) => r.data),
+  enviarCostura: (pedidoId: number, data: Record<string, unknown>) =>
+    api.post(`/pedidos/${pedidoId}/costuras`, data).then((r) => r.data),
+  receberCostura: (costuraId: number, data: Record<string, unknown>) =>
+    api.put(`/costuras/${costuraId}/receber`, data).then((r) => r.data),
+}
+
+export const estoqueCamisasService = {
+  listar: (params?: Record<string, unknown>) => api.get('/estoque-camisas', { params }).then((r) => r.data),
+  salvar: (data: Record<string, unknown>) => api.post('/estoque-camisas', data).then((r) => r.data),
+  movimentar: (id: number, data: { tipo: 'entrada' | 'ajuste' | 'baixa'; quantidade: number; observacao?: string }) =>
+    api.post(`/estoque-camisas/${id}/movimentar`, data).then((r) => r.data),
+}
+
+export const catalogoSolicitacoesService = {
+  enviarPublico: (formData: FormData) => api.post('/publico/catalogo-solicitacao', formData).then((r) => r.data),
+  listar: (status?: string) => api.get('/catalogo-solicitacoes', { params: status ? { status } : undefined }).then((r) => r.data),
+  buscar: (id: number) => api.get(`/catalogo-solicitacoes/${id}`).then((r) => r.data),
+  descartar: (id: number) => api.patch(`/catalogo-solicitacoes/${id}/descartar`).then((r) => r.data),
+}
+

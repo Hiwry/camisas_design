@@ -14,7 +14,7 @@ class PedidoController extends Controller
     {
         $user = $request->user();
 
-        $query = Pedido::with(['confeccao', 'arteAtiva', 'ultimaAprovacao'])
+        $query = Pedido::with(['confeccao', 'arteAtiva', 'ultimaAprovacao', 'itens', 'pagamentos'])
             ->orderBy('created_at', 'desc');
 
         // Confecção só vê os seus próprios
@@ -23,6 +23,9 @@ class PedidoController extends Controller
         }
 
         // Filtros opcionais
+        if ($request->filled('tipo_registro') && $request->tipo_registro !== 'todos') {
+            $query->where('tipo_registro', $request->tipo_registro);
+        }
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
@@ -33,7 +36,16 @@ class PedidoController extends Controller
             $query->where('tipo_impressao', $request->tipo_impressao);
         }
 
-        return response()->json($query->get());
+        $lista = $query->get();
+
+        if (!$user->isAdmin()) {
+            $lista->each(function (Pedido $p) {
+                $p->makeHidden(['custo_total', 'despesas_adicionais']);
+                $p->itens->each->makeHidden(['custo_unitario']);
+            });
+        }
+
+        return response()->json($lista);
     }
 
     /** Admin: marca o pedido como pago / não pago (usado no Financeiro). */
@@ -43,20 +55,29 @@ class PedidoController extends Controller
 
         if ($request->boolean('pago')) {
             $pedido->pagamento_status = 'pago';
+            $pedido->status_financeiro = 'pago_integralmente';
+            $pedido->valor_pago = (float) ($pedido->valor ?? 0);
+            $pedido->saldo_restante = 0;
             $pedido->pago_em = now();
         } else {
             // Volta ao estado anterior: fluxo do bot (Pix/orçamento enviado) -> aguardando pagamento; senão nao_aplica
             $veioDoBot = !empty($pedido->pix_txid) || !empty($pedido->orcamento_enviado_em);
             $pedido->pagamento_status = $veioDoBot ? 'aguardando_pagamento' : 'nao_aplica';
+            $pedido->status_financeiro = 'aguardando_pagamento';
+            $pedido->valor_pago = 0;
+            $pedido->saldo_restante = (float) ($pedido->valor ?? 0);
             $pedido->pago_em = null;
         }
         $pedido->save();
 
         return response()->json([
-            'id' => $pedido->id,
-            'pago' => $pedido->pagamento_status === 'pago',
-            'pagamento_status' => $pedido->pagamento_status,
-            'pago_em' => $pedido->pago_em,
+            'id'                => $pedido->id,
+            'pago'              => $pedido->pagamento_status === 'pago',
+            'pagamento_status'  => $pedido->pagamento_status,
+            'status_financeiro' => $pedido->status_financeiro,
+            'valor_pago'        => $pedido->valor_pago,
+            'saldo_restante'    => $pedido->saldo_restante,
+            'pago_em'           => $pedido->pago_em,
         ]);
     }
 
@@ -352,14 +373,45 @@ class PedidoController extends Controller
             return response()->json(['message' => 'Pedidos finalizados não podem ser cancelados.'], 422);
         }
 
-        $pedido->update(['status' => 'cancelado']);
+        $pedido->update([
+            'status'              => 'cancelado',
+            'cancelado_em'        => now(),
+            'motivo_cancelamento' => $request->input('motivo'),
+        ]);
 
-        return response()->json($pedido->fresh(['confeccao', 'arteAtiva', 'ultimaAprovacao']));
+        try {
+            app(\App\Services\EstoqueService::class)->cancelarPedido(
+                $pedido,
+                $request->boolean('devolver_material', false),
+                $request->user()
+            );
+            app(\App\Services\PedidoAuditoriaService::class)->registrar(
+                $pedido,
+                'pedido_cancelado',
+                'Pedido cancelado' . ($request->filled('motivo') ? ': ' . $request->input('motivo') : '')
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Falha auxiliar no cancelamento do pedido #{$pedido->id}: " . $e->getMessage());
+        }
+
+        return response()->json($pedido->fresh(['confeccao', 'arteAtiva', 'ultimaAprovacao', 'itens', 'pagamentos']));
     }
 
     public function destroy(Pedido $pedido)
     {
         $this->authorizePedido($pedido);
+        $user = auth()->user();
+
+        $temFinanceiroOuProducao = ((float) ($pedido->valor_pago ?? 0) > 0)
+            || ($pedido->pagamento_status === 'pago')
+            || in_array($pedido->status, ['em_producao', 'aprovado', 'finalizado'], true);
+
+        if ($temFinanceiroOuProducao && (!$user || !$user->isAdmin())) {
+            return response()->json([
+                'message' => 'Pedidos com movimentação financeira ou em produção não podem ser excluídos sem autorização administrativa.',
+            ], 403);
+        }
+
         $pedido->delete();
         return response()->json(null, 204);
     }

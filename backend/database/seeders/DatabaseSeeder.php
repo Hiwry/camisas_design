@@ -51,6 +51,8 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        $this->call(TabelaPrecosSeeder::class);
+
         $this->command->info('Seed concluído!');
         $this->command->info('Admin: admin@camisasdesign.com / password');
         $this->command->info('Confecção: confeccao@exemplo.com / password');

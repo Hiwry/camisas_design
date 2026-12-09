@@ -35,7 +35,7 @@ const CATEGORIAS_CONFIG: Record<string, { label: string; cor: string }> = {
   urgencia: { label: 'Prazos & Urgência',   cor: '#f59e0b' },
 }
 
-export default function GerenciarShopPage() {
+export default function GerenciarShopPage({ embedded = false }: { embedded?: boolean } = {}) {
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
   const [filtroCategoria, setFiltroCategoria] = useState<string>('todos')
@@ -100,50 +100,66 @@ export default function GerenciarShopPage() {
   const totalCombos = itens.filter((i) => i.categoria === 'combos' || i.categoria === 'artes').length
 
   return (
-    <div className="min-h-full p-3.5 sm:p-6 md:p-8 space-y-6 sm:space-y-8 max-w-7xl mx-auto">
+    <div className={embedded ? 'space-y-6' : 'min-h-full p-3.5 sm:p-6 md:p-8 space-y-6 sm:space-y-8 max-w-7xl mx-auto'}>
       {/* ── Header Principal ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-5 sm:pb-6 border-zinc-800">
-        <div>
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{
-                background: 'linear-gradient(135deg, rgba(212,160,32,0.2), rgba(212,160,32,0.05))',
-                border: '1px solid rgba(212,160,32,0.3)',
-              }}
-            >
-              <ShoppingBag className="w-5 h-5 text-[#d4a020]" />
+      {!embedded ? (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-5 sm:pb-6 border-zinc-800">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1.5">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(212,160,32,0.2), rgba(212,160,32,0.05))',
+                  border: '1px solid rgba(212,160,32,0.3)',
+                }}
+              >
+                <ShoppingBag className="w-5 h-5 text-[#d4a020]" />
+              </div>
+              <h1 className="text-lg sm:text-xl md:text-2xl font-black text-white tracking-tight">
+                Gerenciar Produtos & Combos do Shop
+              </h1>
             </div>
-            <h1 className="text-lg sm:text-xl md:text-2xl font-black text-white tracking-tight">
-              Gerenciar Produtos & Combos do Shop
-            </h1>
+            <p className="text-xs md:text-sm text-zinc-400 max-w-2xl">
+              Painel administrativo para cadastrar novos itens, combos especiais de artes, gerenciar preços, fotos de capa e ativar/desativar produtos para as confecções.
+            </p>
           </div>
-          <p className="text-xs md:text-sm text-zinc-400 max-w-2xl">
-            Painel administrativo para cadastrar novos itens, combos especiais de artes, gerenciar preços, fotos de capa e ativar/desativar produtos para as confecções.
-          </p>
+
+          <div className="flex flex-wrap items-center gap-2 self-stretch md:self-auto">
+            <Link
+              to="/shop"
+              className="btn-secondary flex-1 sm:flex-none justify-center px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+              title="Abrir o Shop na visão do cliente"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Ver Shop</span>
+              <ArrowUpRight className="w-3 h-3 text-zinc-500" />
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleNovo}
+              className="btn-primary flex-1 sm:flex-none justify-center px-4 py-2 text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-[#d4a020]/20"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Novo Produto</span>
+            </button>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 self-stretch md:self-auto">
-          <Link
-            to="/shop"
-            className="btn-secondary flex-1 sm:flex-none justify-center px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
-            title="Abrir o Shop na visão do cliente"
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Ver Shop</span>
-            <ArrowUpRight className="w-3 h-3 text-zinc-500" />
-          </Link>
-
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-zinc-400">
+            Cadastre e gerencie itens, combos, preços e disponibilidade do Shop Avulso.
+          </p>
           <button
             type="button"
             onClick={handleNovo}
-            className="btn-primary flex-1 sm:flex-none justify-center px-4 py-2 text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-[#d4a020]/20"
+            className="btn-primary px-4 py-2 text-xs font-bold flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             <span>Novo Produto</span>
           </button>
         </div>
-      </div>
+      )}
 
       {/* ── Cards de Estatísticas ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">

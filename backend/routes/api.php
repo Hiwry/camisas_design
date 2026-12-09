@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\KanbanController;
 use App\Http\Controllers\Api\CreditoController;
 use App\Http\Controllers\Api\ShopController;
 use App\Http\Controllers\Api\PortfolioController;
+use App\Http\Controllers\Api\LandingPageController;
 use App\Http\Controllers\RevisaoArteController;
 use App\Http\Controllers\RevisaoImagemController;
 use App\Http\Controllers\WhatsAppController;
@@ -24,6 +25,12 @@ use App\Http\Controllers\Api\GrupoPublicoController;
 use App\Http\Controllers\Api\GrupoParticipanteController;
 use App\Http\Controllers\Api\GrupoConfeccaoController;
 use App\Http\Controllers\Api\GrupoExportController;
+use App\Http\Controllers\Api\ClientesController;
+use App\Http\Controllers\Api\TabelaPrecosController;
+use App\Http\Controllers\Api\PedidoModuloController;
+use App\Http\Controllers\Api\ProducaoController;
+use App\Http\Controllers\Api\EstoqueCamisaController;
+use App\Http\Controllers\Api\CatalogoSolicitacaoController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -53,14 +60,22 @@ Route::middleware('throttle:120,1')->post('/whatsapp/webhook', [WhatsAppControll
 Route::middleware('throttle:120,1')->post('/prospeccao/webhook', [ProspeccaoController::class, 'webhook']);
 
 // Portfólio / Catálogo público de trabalhos
-Route::get('/portfolio',[PortfolioController::class, 'index']);
+Route::get('/portfolio', [PortfolioController::class, 'index']);
 Route::get('/portfolio-categorias', [PortfolioController::class, 'listarCategorias']);
 Route::get('/portfolio/{portfolio}', [PortfolioController::class, 'show']);
 Route::middleware('throttle:30,1')->post('/portfolio/{portfolio}/curtir', [PortfolioController::class, 'curtir']);
+Route::middleware('throttle:60,1')->post('/portfolio/{portfolio}/visualizar', [PortfolioController::class, 'visualizar']);
+Route::get('/publico/portfolio-config', [PortfolioController::class, 'publicConfig']);
+
+// Landing Page pública (somente versão publicada)
+Route::get('/publico/landing-page', [LandingPageController::class, 'publicShow']);
 
 // Rastreio público de pedidos pelo WhatsApp / Telefone
 Route::middleware('throttle:10,1')->post('/publico/rastreio', [RastreioController::class, 'rastrear']);
 Route::middleware('throttle:10,1')->post('/publico/pedidos/{id}/anexar-referencias', [RastreioController::class, 'anexarReferencias']);
+
+// Solicitação de orçamento pelo Catálogo Público
+Route::middleware('throttle:20,1')->post('/publico/catalogo-solicitacao', [CatalogoSolicitacaoController::class, 'storePublico']);
 
 // Rotas públicas do módulo Grupos de Camisas
 Route::middleware('throttle:60,1')->group(function () {
@@ -126,13 +141,68 @@ Route::middleware(['auth:sanctum', 'ativo'])->group(function () {
         Route::patch('/pedidos/{pedido}/pagamento', [PedidoController::class, 'pagamento']);
     });
 
-    // Pedidos
+    // Clientes (busca e cadastro rápido)
+    Route::get('/clientes',              [ClientesController::class, 'index']);
+    Route::post('/clientes',             [ClientesController::class, 'store']);
+    Route::put('/clientes/{cliente}',    [ClientesController::class, 'update']);
+
+    // Tabela de Preços e Calculadora Automática
+    Route::get('/tabela-precos',         [TabelaPrecosController::class, 'index']);
+    Route::post('/tabela-precos/calcular', [TabelaPrecosController::class, 'calcular']);
+    Route::middleware('admin')->group(function () {
+        Route::post('/tabela-precos/servicos',               [TabelaPrecosController::class, 'storeServico']);
+        Route::put('/tabela-precos/servicos/{servico}',      [TabelaPrecosController::class, 'updateServico']);
+        Route::post('/tabela-precos/regras',                 [TabelaPrecosController::class, 'storeRegra']);
+        Route::put('/tabela-precos/regras/{regra}',          [TabelaPrecosController::class, 'updateRegra']);
+        Route::patch('/tabela-precos/regras/{regra}/toggle', [TabelaPrecosController::class, 'toggleRegra']);
+        Route::delete('/tabela-precos/regras/{regra}',       [TabelaPrecosController::class, 'destroyRegra']);
+        Route::post('/tabela-precos/duplicar',               [TabelaPrecosController::class, 'duplicarTabela']);
+    });
+
+    // Módulo Integrado de Pedidos e Orçamentos (rotas estáticas antes das paramétricas)
+    Route::get('/pedidos/indicadores',             [PedidoModuloController::class, 'indicadores']);
+    Route::post('/pedidos/completo',               [PedidoModuloController::class, 'storeCompleto']);
+    Route::post('/pedidos/interpretar-lista-ia',   [PedidoModuloController::class, 'interpretarListaIa']);
+
+    // Pedidos (compatibilidade + completo)
     Route::get('/pedidos',               [PedidoController::class, 'index']);
     Route::post('/pedidos',              [PedidoController::class, 'store']);
     Route::get('/pedidos/{pedido}',      [PedidoController::class, 'show']);
+    Route::get('/pedidos/{pedido}/completo', [PedidoModuloController::class, 'showCompleto']);
     Route::put('/pedidos/{pedido}',      [PedidoController::class, 'update']);
+    Route::put('/pedidos/{pedido}/completo', [PedidoModuloController::class, 'updateCompleto']);
     Route::delete('/pedidos/{pedido}',   [PedidoController::class, 'destroy']);
     Route::post('/pedidos/{pedido}/cancelar', [PedidoController::class, 'cancelar']);
+    Route::post('/pedidos/{pedido}/duplicar', [PedidoModuloController::class, 'duplicar']);
+    Route::post('/pedidos/{pedido}/converter-orcamento', [PedidoModuloController::class, 'converterOrcamento']);
+    Route::patch('/pedidos/{pedido}/orcamento-status', [PedidoModuloController::class, 'atualizarStatusOrcamento']);
+    Route::patch('/pedidos/{pedido}/arte-status', [PedidoModuloController::class, 'atualizarArteStatus']);
+
+    // Pagamentos múltiplos e upload de comprovante
+    Route::post('/pedidos/{pedido}/pagamentos', [PedidoModuloController::class, 'registrarPagamento']);
+    Route::delete('/pedidos/{pedido}/pagamentos/{pagamento}', [PedidoModuloController::class, 'removerPagamento'])->middleware('admin');
+
+    // Produção, Costureiras, Conferência/QA, Estoque e Catálogo (Admin)
+    Route::middleware('admin')->group(function () {
+        Route::post('/pedidos/{pedido}/producao/avancar', [ProducaoController::class, 'avancarEtapa']);
+        Route::put('/pedidos/{pedido}/producao/fluxo',    [ProducaoController::class, 'atualizarFluxo']);
+        Route::post('/pedidos/{pedido}/conferencia',      [ProducaoController::class, 'conferenciaSalvar']);
+
+        Route::get('/costureiras',                        [ProducaoController::class, 'costureirasIndex']);
+        Route::post('/costureiras',                       [ProducaoController::class, 'costureirasStore']);
+        Route::put('/costureiras/{costureira}',           [ProducaoController::class, 'costureirasUpdate']);
+        Route::get('/costuras',                           [ProducaoController::class, 'costurasGeralIndex']);
+        Route::post('/pedidos/{pedido}/costuras',         [ProducaoController::class, 'costurasStore']);
+        Route::put('/costuras/{costura}/receber',         [ProducaoController::class, 'costurasReceber']);
+
+        Route::get('/estoque-camisas',                    [EstoqueCamisaController::class, 'index']);
+        Route::post('/estoque-camisas',                   [EstoqueCamisaController::class, 'store']);
+        Route::post('/estoque-camisas/{estoqueCamisa}/movimentar', [EstoqueCamisaController::class, 'movimentar']);
+
+        Route::get('/catalogo-solicitacoes',              [CatalogoSolicitacaoController::class, 'index']);
+        Route::get('/catalogo-solicitacoes/{solicitacao}',[CatalogoSolicitacaoController::class, 'show']);
+        Route::patch('/catalogo-solicitacoes/{solicitacao}/descartar', [CatalogoSolicitacaoController::class, 'descartar']);
+    });
 
     // Mover status no kanban (somente admin)
     Route::patch('/pedidos/{pedido}/status', [PedidoController::class, 'moverStatus'])
@@ -191,17 +261,37 @@ Route::middleware(['auth:sanctum', 'ativo'])->group(function () {
         Route::delete('/admin/shop/itens/{item}',          [ShopController::class, 'adminExcluirItem']);
 
         // Gestão do Portfólio / Catálogo de Trabalhos
-        Route::post('/admin/portfolio',                       [PortfolioController::class, 'store']);
-        Route::post('/admin/portfolio/{portfolio}',          [PortfolioController::class, 'update']);
-        Route::put('/admin/portfolio/{portfolio}',           [PortfolioController::class, 'update']);
-        Route::patch('/admin/portfolio/{portfolio}/toggle-destaque', [PortfolioController::class, 'toggleDestaque']);
-        Route::patch('/admin/portfolio/{portfolio}/toggle-ativo',    [PortfolioController::class, 'toggleAtivo']);
-        Route::delete('/admin/portfolio/{portfolio}',         [PortfolioController::class, 'destroy']);
+        Route::post('/admin/portfolio',                                 [PortfolioController::class, 'store']);
+        Route::post('/admin/portfolio/importar-lote',                   [PortfolioController::class, 'importarLote']);
+        Route::patch('/admin/portfolio/reordenar',                      [PortfolioController::class, 'reordenar']);
+        Route::post('/admin/portfolio/{portfolio}',                     [PortfolioController::class, 'update']);
+        Route::put('/admin/portfolio/{portfolio}',                      [PortfolioController::class, 'update']);
+        Route::post('/admin/portfolio/{portfolio}/duplicar',            [PortfolioController::class, 'duplicar']);
+        Route::patch('/admin/portfolio/{portfolio}/toggle-flag',        [PortfolioController::class, 'toggleFlag']);
+        Route::patch('/admin/portfolio/{portfolio}/toggle-destaque',    [PortfolioController::class, 'toggleDestaque']);
+        Route::patch('/admin/portfolio/{portfolio}/toggle-ativo',       [PortfolioController::class, 'toggleAtivo']);
+        Route::delete('/admin/portfolio/{portfolio}',                   [PortfolioController::class, 'destroy']);
 
         // Gestão de Categorias e Serviços do Portfólio
-        Route::post('/admin/portfolio-categorias',            [PortfolioController::class, 'storeCategoria']);
-        Route::put('/admin/portfolio-categorias/{categoria}', [PortfolioController::class, 'updateCategoria']);
-        Route::delete('/admin/portfolio-categorias/{categoria}', [PortfolioController::class, 'destroyCategoria']);
+        Route::post('/admin/portfolio-categorias',                      [PortfolioController::class, 'storeCategoria']);
+        Route::put('/admin/portfolio-categorias/{categoria}',           [PortfolioController::class, 'updateCategoria']);
+        Route::delete('/admin/portfolio-categorias/{categoria}',        [PortfolioController::class, 'destroyCategoria']);
+
+        // Configuração da Página Pública do Portfólio (Banner, Diferenciais, Parceiras)
+        Route::get('/admin/portfolio-config',                           [PortfolioController::class, 'adminConfig']);
+        Route::put('/admin/portfolio-config/rascunho',                  [PortfolioController::class, 'saveConfigDraft']);
+        Route::post('/admin/portfolio-config/publicar',                 [PortfolioController::class, 'publishConfig']);
+        Route::post('/admin/portfolio-config/restaurar',                [PortfolioController::class, 'restoreConfig']);
+
+        // Gestão da Landing Page & Biblioteca de Mídia (exclusivo Admin)
+        Route::get('/admin/landing-page',                        [LandingPageController::class, 'adminShow']);
+        Route::put('/admin/landing-page/rascunho',               [LandingPageController::class, 'saveDraft']);
+        Route::post('/admin/landing-page/publicar',              [LandingPageController::class, 'publish']);
+        Route::post('/admin/landing-page/restaurar-publicada',   [LandingPageController::class, 'restorePublished']);
+        Route::get('/admin/landing-page/midias',                 [LandingPageController::class, 'listMedia']);
+        Route::post('/admin/landing-page/midias',                [LandingPageController::class, 'uploadMedia']);
+        Route::post('/admin/landing-page/midias/{midia}/substituir', [LandingPageController::class, 'replaceMedia']);
+        Route::delete('/admin/landing-page/midias/{midia}',      [LandingPageController::class, 'deleteMedia']);
 
         // WhatsApp (Evolution API — exclusivo Admin)
         Route::get('/whatsapp/alertas',                [WhatsAppController::class, 'alertas']);

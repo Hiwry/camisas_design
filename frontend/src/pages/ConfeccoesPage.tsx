@@ -78,7 +78,7 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
-export default function ConfeccoesPage() {
+export default function ConfeccoesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const qc = useQueryClient()
   const navigate = useNavigate()
 
@@ -350,45 +350,61 @@ export default function ConfeccoesPage() {
 
   return (
     <div
-      className="flex-1 flex flex-col min-h-screen overflow-y-auto px-4 sm:px-6 md:px-8 py-6"
-      style={{ backgroundColor: '#0B0B0C' }}
+      className={embedded ? 'flex-1 flex flex-col' : 'flex-1 flex flex-col min-h-screen overflow-y-auto px-4 sm:px-6 md:px-8 py-6'}
+      style={embedded ? undefined : { backgroundColor: '#0B0B0C' }}
     >
-      {/* ── BREADCRUMB ── */}
-      <nav className="flex items-center gap-2 text-xs text-[#909098] mb-3 select-none">
-        <span className="hover:text-[#F5F5F6] cursor-pointer transition-colors" onClick={() => navigate('/dashboard')}>
-          Painel
-        </span>
-        <span className="text-zinc-600">/</span>
-        <span>Gestão</span>
-        <span className="text-zinc-600">/</span>
-        <span className="text-[#F5F5F6] font-medium">Confecções</span>
-      </nav>
+      {/* ── BREADCRUMB & CABEÇALHO ── */}
+      {!embedded ? (
+        <>
+          <nav className="flex items-center gap-2 text-xs text-[#909098] mb-3 select-none">
+            <span className="hover:text-[#F5F5F6] cursor-pointer transition-colors" onClick={() => navigate('/dashboard')}>
+              Painel
+            </span>
+            <span className="text-zinc-600">/</span>
+            <span>Gestão</span>
+            <span className="text-zinc-600">/</span>
+            <span className="text-[#F5F5F6] font-medium">Confecções</span>
+          </nav>
 
-      {/* ── CABEÇALHO ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F5F6]">
-            Confecções
-          </h1>
-          <p className="text-sm text-[#909098] mt-1">
-            Gerencie seus parceiros, planos e créditos de inteligência artificial.
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F5F6]">
+                Confecções
+              </h1>
+              <p className="text-sm text-[#909098] mt-1">
+                Gerencie seus parceiros, planos e créditos de inteligência artificial.
+              </p>
+            </div>
+
+            <button
+              onClick={abrirCriarModal}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all duration-150 shadow-sm active:scale-[0.98] select-none"
+              style={{
+                backgroundColor: '#E7B32C',
+                color: '#0B0B0C',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f3c13e')}
+              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#E7B32C')}
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Nova confecção</span>
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <p className="text-xs text-zinc-400">
+            Gerencie suas confecções parceiras, planos de artes e créditos de IA.
           </p>
+          <button
+            onClick={abrirCriarModal}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg font-bold text-xs bg-[#FFC400] text-[#080808] hover:bg-[#ffd033]"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span>Nova confecção</span>
+          </button>
         </div>
-
-        <button
-          onClick={abrirCriarModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all duration-150 shadow-sm active:scale-[0.98] select-none"
-          style={{
-            backgroundColor: '#E7B32C',
-            color: '#0B0B0C',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f3c13e')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#E7B32C')}
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Nova confecção</span>
-        </button>
-      </div>
+      )}
 
       {/* ── 4 INDICADORES SUPERIORES (GRID) ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

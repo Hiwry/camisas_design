@@ -49,6 +49,7 @@ import {
   Phone,
 } from 'lucide-react'
 import RevisaoArteModal from '@/components/RevisaoArteModal'
+import PedidoOperacoesPanel from '@/components/pedido/PedidoOperacoesPanel'
 import { resolveMediaUrl } from '@/lib/url'
 import { format, parseISO, isPast, differenceInDays } from 'date-fns'
 import clsx from 'clsx'
@@ -874,6 +875,9 @@ export default function PedidoDetalhe() {
             </div>
           </div>
         )}
+
+        {/* ── MÓDULO INTEGRADO: ITENS, PAGAMENTOS, DOCUMENTOS PDF, PRODUÇÃO, COSTURA, QA E AUDITORIA ── */}
+        {id && <PedidoOperacoesPanel pedidoId={Number(id)} />}
 
         {/* ── 2. INDICADORES (4 Cards em Grid) ── */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Schema;
  */
 class FinanceiroController extends Controller
 {
-    private const CAMPOS = ['id', 'orcamento_id', 'titulo', 'status', 'valor', 'confeccao_id', 'pagamento_status', 'pago_em', 'created_at'];
+    private const CAMPOS = ['id', 'orcamento_id', 'tipo_registro', 'titulo', 'status', 'valor', 'valor_pago', 'confeccao_id', 'pagamento_status', 'pago_em', 'created_at'];
 
     public function dashboard(Request $request): JsonResponse
     {
@@ -42,9 +42,14 @@ class FinanceiroController extends Controller
             default => null,
         };
 
-        $basePedidos = fn () => $origem === 'orcamentos'
-            ? Pedido::whereNotNull('orcamento_id')
-            : Pedido::whereNull('orcamento_id');
+        $basePedidos = function () use ($origem) {
+            $q = Pedido::where(function ($sub) {
+                $sub->whereNull('tipo_registro')->orWhere('tipo_registro', 'pedido');
+            });
+            return $origem === 'orcamentos'
+                ? $q->whereNotNull('orcamento_id')
+                : $q->whereNull('orcamento_id');
+        };
 
         $pedidosTodos = $basePedidos()->get(self::CAMPOS);
         $saidasTodas  = Saida::where('origem', $origem)->get();
@@ -52,6 +57,9 @@ class FinanceiroController extends Controller
         $naoCancelado = fn ($p) => $p->status !== 'cancelado';
         $noPeriodoPedido = fn ($p) => !$inicio || $p->created_at->greaterThanOrEqualTo($inicio);
         $noPeriodoSaida  = fn ($s) => !$inicio || $s->data->greaterThanOrEqualTo($inicio);
+        $valorRecebidoPedido = fn ($p) => $p->pagamento_status === 'pago'
+            ? max((float) ($p->valor_pago ?? 0), (float) $p->valor)
+            : (float) ($p->valor_pago ?? 0);
 
         $pedidos = $pedidosTodos->filter($noPeriodoPedido);
         $validos = $pedidos->filter($naoCancelado);
@@ -60,7 +68,7 @@ class FinanceiroController extends Controller
 
         $entradas = round((float) $comValor->sum('valor'), 2);
         $pagos = $comValor->filter(fn ($p) => $p->pagamento_status === 'pago');
-        $recebido = round((float) $pagos->sum('valor'), 2);
+        $recebido = round((float) $comValor->sum($valorRecebidoPedido), 2);
         $totalSaidas = round((float) $saidas->sum('valor'), 2);
 
         // Série mensal (6 meses; 12 para ano/tudo)
@@ -72,7 +80,7 @@ class FinanceiroController extends Controller
             $e = round((float) $pedidosTodos->filter($naoCancelado)
                 ->filter(fn ($p) => $p->created_at->format('Y-m') === $chave && (float) $p->valor > 0)->sum('valor'), 2);
             $r = round((float) $pedidosTodos->filter($naoCancelado)
-                ->filter(fn ($p) => $p->created_at->format('Y-m') === $chave && (float) $p->valor > 0 && $p->pagamento_status === 'pago')->sum('valor'), 2);
+                ->filter(fn ($p) => $p->created_at->format('Y-m') === $chave && (float) $p->valor > 0)->sum($valorRecebidoPedido), 2);
             $s = round((float) $saidasTodas->filter(fn ($x) => $x->data->format('Y-m') === $chave)->sum('valor'), 2);
             $meses[] = ['mes' => $chave, 'entradas' => $e, 'recebido' => $r, 'saidas' => $s, 'resultado' => round($e - $s, 2), 'resultado_caixa' => round($r - $s, 2)];
         }
@@ -144,12 +152,13 @@ class FinanceiroController extends Controller
         };
 
         $cols = array_values(array_filter(
-            ['id', 'titulo', 'status', 'valor', 'pagamento_status', 'pago_em', 'orcamento_id', 'created_at',
+            ['id', 'tipo_registro', 'titulo', 'status', 'valor', 'valor_pago', 'pagamento_status', 'pago_em', 'orcamento_id', 'created_at',
              'cliente_nome', 'nome_cliente', 'cliente_whatsapp', 'whatsapp_cliente'],
             fn ($c) => Schema::hasColumn('pedidos', $c)
         ));
 
         $achados = Pedido::with('orcamento:id,numero')->orderByDesc('id')->limit(5000)->get($cols)
+            ->filter(fn ($p) => ($p->tipo_registro ?? 'pedido') === 'pedido')
             ->filter(function ($p) use ($casa) {
                 $a = $p->getAttributes();
                 return $casa($a['cliente_nome'] ?? $a['nome_cliente'] ?? null, $a['cliente_whatsapp'] ?? $a['whatsapp_cliente'] ?? null);
